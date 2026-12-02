@@ -45,6 +45,24 @@ rm -rf "$APP/_CodeSignature"
 find "$APP" -maxdepth 1 -type f \( -name 'YTK@*' -o -name 'YTK-*' \) -delete
 python3 "$ROOT/Tools/sanitize_plist.py" "$APP/Info.plist"
 
+# Fork builds: stamp the YTKACE version into CFBundleVersion (app + every nested bundle) so
+# SideStore sees a new build when only the tweak changes. CFBundleShortVersionString stays the
+# YouTube version, which YouTube reports to its servers.
+if [[ -n "${YTKACE_BUNDLE_VERSION:-}" ]]; then
+  python3 - "$APP" "$YTKACE_BUNDLE_VERSION" <<'PY'
+import pathlib
+import plistlib
+import sys
+app, version = pathlib.Path(sys.argv[1]), sys.argv[2]
+for info in [app / "Info.plist", *app.glob("PlugIns/*.appex/Info.plist"), *app.glob("Extensions/*.appex/Info.plist")]:
+    with open(info, "rb") as handle:
+        data = plistlib.load(handle)
+    data["CFBundleVersion"] = version
+    with open(info, "wb") as handle:
+        plistlib.dump(data, handle, fmt=plistlib.FMT_BINARY)
+PY
+fi
+
 python3 "$ROOT/Tools/macho_inject.py" "$MAIN" \
   --add-load '@rpath/YTKACE.dylib'
 

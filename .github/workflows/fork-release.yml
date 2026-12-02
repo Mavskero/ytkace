@@ -1,0 +1,127 @@
+# Fork release: builds the YTKACE IPA and publishes it as a GitHub release of this fork, which
+# the Mavskero/sidestore-source feed picks up. A release happens when the version in `control`
+# (<upstream version>-mav.N, maintained by sidestore-source/scripts/fork_version.py) has no
+# release yet, so pushing a version bump to main is the release trigger.
+name: Fork Release
+
+on:
+  push:
+    branches: [main]
+    paths: [control]
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: Decrypted YouTube IPA URL (iOS 17+ base)
+        required: true
+        default: "https://www.dropbox.com/scl/fi/0pa15ymo1crqoh37ua14v/com.google.ios.youtube-21.47.6-eeveedecrypter.ipa?rlkey=q66okvz57iox2harvkra17cij&st=kj9fensp&dl=1"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+env:
+  DEFAULT_IPA_URL: "https://www.dropbox.com/scl/fi/0pa15ymo1crqoh37ua14v/com.google.ios.youtube-21.47.6-eeveedecrypter.ipa?rlkey=q66okvz57iox2harvkra17cij&st=kj9fensp&dl=1"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(awk '/^Version:/ {print $2}' control)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" != *-mav.* ]]; then
+            echo "control Version $version has no fork suffix; nothing to release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/build-deb.yml
+
+  package:
+    needs: [version, build]
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: YTKACE-deb-*
+          path: packages
+          merge-multiple: true
+
+      - name: Setup
+        run: brew install ldid dpkg
+
+      - name: YouTube
+        env:
+          IPA_URL: ${{ inputs.ipa_url || env.DEFAULT_IPA_URL }}
+        run: |
+          curl --fail --location "$IPA_URL" --output YouTube.ipa
+          file_type=$(file --mime-type -b YouTube.ipa)
+          [[ "$file_type" == "application/x-ios-app" || "$file_type" == "application/zip" ]]
+
+      - name: Inject
+        id: inject
+        run: |
+          mkdir deb-root
+          dpkg-deb -x packages/*_rootless.deb deb-root
+          export LDID="$(brew --prefix)/bin/ldid"
+          youtube_version="$(python3 - <<'PY'
+          import plistlib
+          import zipfile
+
+          with zipfile.ZipFile('YouTube.ipa') as archive:
+              info = next(name for name in archive.namelist()
+                          if name.startswith('Payload/') and name.endswith('.app/Info.plist'))
+              print(plistlib.loads(archive.read(info))['CFBundleShortVersionString'])
+          PY
+          )"
+          output="YTKACE_${VERSION}_YouTube_${youtube_version}.ipa"
+          bash Scripts/build-safari-extension.sh safari-extension iphoneos
+          YTKACE_BUNDLE_VERSION="$VERSION" \
+          SAFARI_EXTENSION_APPEX=safari-extension/OpenInYTKACE.appex \
+            bash Scripts/sideload-repack.sh YouTube.ipa deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/YTKACE.dylib "$output"
+          bash Tools/verify-artifacts.sh deb-root/var/jb/Library/MobileSubstrate/DynamicLibraries/YTKACE.dylib "$output"
+          echo "ipa=$output" >> "$GITHUB_OUTPUT"
+          echo "youtube=$youtube_version" >> "$GITHUB_OUTPUT"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPA: ${{ steps.inject.outputs.ipa }}
+          YOUTUBE: ${{ steps.inject.outputs.youtube }}
+        run: |
+          previous="$(git tag --list 'v*-mav.*' --sort=-v:refname | head -1)"
+          range="${previous:+$previous..}HEAD"
+          {
+            echo "YTKACE fork $VERSION · YouTube $YOUTUBE"
+            echo
+            echo "SideStore 显示为 $YOUTUBE ($VERSION)。"
+            echo
+            echo "**Changes**"
+            git log --no-merges --pretty='- %s' "$range" -- . ':!control' | head -40
+          } > notes.md
+          gh release create "v$VERSION" "$IPA" packages/*.deb \
+            --target "$GITHUB_SHA" --title "YTKACE $VERSION" --notes-file notes.md
