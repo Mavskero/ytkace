@@ -2403,8 +2403,17 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
                                @"Disable gestures while the player is in portrait.",
                                @"YTKACE.Preference.Gestures.LandscapeOnly"),
             YTKACEToggleDetail(@"Swipe From Edge to Go Back",
-                               @"Swiping in from the left or right edge of the screen leaves full screen or goes back, ahead of every other gesture.",
-                               @"YTKACE.Preference.Gestures.EdgeBack")
+                               @"Android-style back anywhere in the app: swipe in from the edge of the screen. Wins over every other gesture.",
+                               @"YTKACE.Preference.Gestures.EdgeBack"),
+            YTKACEPickerDetail(@"Back Gesture Edges", @"Which screen edges the back swipe starts from.",
+                @"YTKACE.Preference.Gestures.EdgeBackSides",
+                @[@"Both Edges", @"Left Edge", @"Right Edge"], @[@0, @1, @2], 0),
+            YTKACEPickerDetail(@"Back Gesture Sensitivity", @"How wide the strip along the edge is.",
+                @"YTKACE.Preference.Gestures.EdgeBackWidth",
+                @[@"Low", @"Default", @"High", @"Highest"], @[@16, @24, @32, @44], 1),
+            YTKACEToggleDetail(@"Swipe Twice to Leave",
+                               @"With nothing left to go back to, swipe back twice to leave YouTube.",
+                               @"YTKACE.Preference.Gestures.EdgeBackExit")
         ],
         @[
             YTKACEToggleDetail(@"Level Indicator",

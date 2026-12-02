@@ -523,3 +523,23 @@ double YTKACEHomeChipsPinnedOffset(id combo, double headerHeight, double topOffs
     if (topOffset > headerHeight) return headerHeight;
     return topOffset;
 }
+
+// For the edge swipe back: on a chip other than "All", back goes to "All".
+BOOL YTKACEHomeChipCanReturnToAll(UIWindow *window) {
+    if (!YTKACEMasterEnabled() || YTKACEChipTopicsHidden()) return NO;
+    YTKACEHomeChipState *state = YTKACEHomeChipState.shared;
+    UIViewController *feed = state.feedController;
+    if (state.titles.count < 2 || !feed.isViewLoaded || feed.view.window != window) return NO;
+    for (UIView *walk = feed.view; walk != nil; walk = walk.superview) {
+        if (walk.hidden || walk.alpha < 0.01) return NO;
+    }
+    NSInteger index = YTKACEChipIndex(state.current);
+    return index != NSNotFound && index > 0;
+}
+
+void YTKACEHomeChipReturnToAll(void) {
+    YTKACEHomeChipState *state = YTKACEHomeChipState.shared;
+    if (state.titles.count == 0) return;
+    state.restoreTitle = nil;
+    YTKACEChipSelect(state.titles.firstObject, 0);
+}

@@ -266,9 +266,6 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other 
     if ([self isEdgePan:gestureRecognizer]) {
         if (!YTKACEMasterEnabled()) return NO;
         UIView *view = gestureRecognizer.view;
-        // a swipe in from the screen edge goes back instead
-        NSValue *touchDown = objc_getAssociatedObject(gestureRecognizer, YTKACETouchDownAssociation);
-        if (touchDown != nil && YTKACEEdgeBackClaimsPoint(view, touchDown.CGPointValue)) return NO;
         NSInteger surface = [objc_getAssociatedObject(
             gestureRecognizer, YTKACEGestureSurfaceAssociation) integerValue];
         CGPoint location = [gestureRecognizer locationInView:view];
@@ -278,6 +275,9 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other 
         CGRect activeBounds = view.bounds;
         if (CGRectIsEmpty(activeBounds) || CGRectIsNull(activeBounds)) return NO;
         if (fabs(velocity.y) <= fabs(velocity.x)) {
+            // a sideways swipe in from the screen edge goes back instead
+            NSValue *touchDown = objc_getAssociatedObject(gestureRecognizer, YTKACETouchDownAssociation);
+            if (touchDown != nil && YTKACEEdgeBackClaimsPoint(view, touchDown.CGPointValue)) return NO;
             if (!YTKACEFeatureEnabled(@"YTKACE.Preference.Gestures.SwipeToSeek")) return NO;
             if (YTKACEHoldSpeedActive()) return NO;
             if ([self videoIsZoomedInView:view]) return NO;

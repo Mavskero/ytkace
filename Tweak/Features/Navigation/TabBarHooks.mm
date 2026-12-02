@@ -4292,3 +4292,43 @@ void YTKACEInstallTabBarHooks(void) {
                               (IMP)YTKACEWrapperViewDidLoad,
                               &OriginalWrapperViewDidLoad);
 }
+
+// For the edge swipe back: the tab YouTube is showing, and going back to the
+// tab the app starts on (Home unless the startup tab or hidden tabs say otherwise).
+static UIView *YTKACEFindPivotBar(UIView *root, NSUInteger depth) {
+    if (root == nil || depth > 40 || root.hidden) return nil;
+    if ([NSStringFromClass(root.class) isEqualToString:@"YTPivotBarView"]) return root;
+    for (UIView *subview in root.subviews) {
+        UIView *found = YTKACEFindPivotBar(subview, depth + 1);
+        if (found != nil) return found;
+    }
+    return nil;
+}
+
+static id YTKACEPivotControllerInWindow(UIWindow *window) {
+    if (YTKACEPivotBarControllerRef != nil) return YTKACEPivotBarControllerRef;
+    UIView *bar = YTKACEFindPivotBar(window, 0);
+    return bar != nil ? YTKACEPivotControllerForView(bar) : nil;
+}
+
+NSString *YTKACEStartPivotIdentifier(void) {
+    return YTKACEWantedStartupPivot() ?: @"FEwhat_to_watch";
+}
+
+NSString *YTKACESelectedPivotIdentifierInWindow(UIWindow *window) {
+    id controller = YTKACEPivotControllerInWindow(window);
+    SEL current = NSSelectorFromString(@"selectedPivotIdentifier");
+    if (![controller respondsToSelector:current]) return nil;
+    id identifier = ((id (*)(id, SEL))objc_msgSend)(controller, current);
+    return [identifier isKindOfClass:NSString.class] ? identifier : nil;
+}
+
+BOOL YTKACESelectStartPivotInWindow(UIWindow *window) {
+    id controller = YTKACEPivotControllerInWindow(window);
+    NSString *identifier = YTKACEStartPivotIdentifier();
+    if (YTKACENavigateToPivot(controller, identifier)) return YES;
+    SEL select = NSSelectorFromString(@"selectItemWithPivotIdentifier:");
+    if (![controller respondsToSelector:select]) return NO;
+    ((void (*)(id, SEL, id))objc_msgSend)(controller, select, identifier);
+    return YES;
+}
