@@ -76,23 +76,33 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallNativeSettingsHooks();
 }
 
-// Fork IPAs put the YTKACE version in CFBundleVersion so SideStore sees tweak-only updates, but
-// YouTube reads CFBundleVersion as its own app version and sends it to its servers: with
-// "1.1.9-mav.1" there every video fails to load. Put YouTube's version back in the in-memory
-// Info.plist before any YouTube code runs (this image initializes before the app's own).
+// Fork IPAs stamp their own version into CFBundleShortVersionString ("21.47.6.3") and
+// CFBundleVersion ("1.2.0-mav.3") so SideStore offers tweak-only updates, and keep YouTube's
+// real version under YTKACEYouTubeVersion. YouTube reads both keys as its own app version and
+// sends them to its servers (with a fork version there every video fails to load), so put
+// YouTube's version back in the in-memory Info.plist before any YouTube code runs (this image
+// initializes before the app's own).
 __attribute__((constructor(101)))
 static void YTKACERestoreAppVersion(void) {
     CFBundleRef bundle = CFBundleGetMainBundle();
     if (bundle == NULL) return;
     CFDictionaryRef info = CFBundleGetInfoDictionary(bundle);
     if (info == NULL) return;
-    CFTypeRef shortVersion = CFDictionaryGetValue(info, CFSTR("CFBundleShortVersionString"));
-    CFTypeRef bundleVersion = CFDictionaryGetValue(info, kCFBundleVersionKey);
-    if (shortVersion == NULL || CFGetTypeID(shortVersion) != CFStringGetTypeID()) return;
-    if (bundleVersion == NULL || CFGetTypeID(bundleVersion) != CFStringGetTypeID()) return;
-    if (CFStringFind((CFStringRef)bundleVersion, CFSTR("-mav."), 0).location == kCFNotFound) return;
+    CFTypeRef youtube = CFDictionaryGetValue(info, CFSTR("YTKACEYouTubeVersion"));
+    if (youtube == NULL || CFGetTypeID(youtube) != CFStringGetTypeID() ||
+        CFStringGetLength((CFStringRef)youtube) == 0) {
+        // older fork IPAs only stamped CFBundleVersion
+        CFTypeRef shortVersion = CFDictionaryGetValue(info, CFSTR("CFBundleShortVersionString"));
+        CFTypeRef bundleVersion = CFDictionaryGetValue(info, kCFBundleVersionKey);
+        if (shortVersion == NULL || CFGetTypeID(shortVersion) != CFStringGetTypeID()) return;
+        if (bundleVersion == NULL || CFGetTypeID(bundleVersion) != CFStringGetTypeID()) return;
+        if (CFStringFind((CFStringRef)bundleVersion, CFSTR("-mav."), 0).location == kCFNotFound) return;
+        youtube = shortVersion;
+    }
     @try {
-        CFDictionarySetValue((CFMutableDictionaryRef)info, kCFBundleVersionKey, shortVersion);
+        CFMutableDictionaryRef mutableInfo = (CFMutableDictionaryRef)info;
+        CFDictionarySetValue(mutableInfo, CFSTR("CFBundleShortVersionString"), youtube);
+        CFDictionarySetValue(mutableInfo, kCFBundleVersionKey, youtube);
     } @catch (__unused NSException *exception) {
     }
 }

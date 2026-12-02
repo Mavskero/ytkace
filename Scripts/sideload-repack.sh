@@ -45,19 +45,31 @@ rm -rf "$APP/_CodeSignature"
 find "$APP" -maxdepth 1 -type f \( -name 'YTK@*' -o -name 'YTK-*' \) -delete
 python3 "$ROOT/Tools/sanitize_plist.py" "$APP/Info.plist"
 
-# Fork builds: stamp the YTKACE version into CFBundleVersion (app + every nested bundle) so
-# SideStore sees a new build when only the tweak changes. CFBundleShortVersionString stays the
-# YouTube version, which YouTube reports to its servers.
+# Fork builds (YTKACE_BUNDLE_VERSION=<upstream>-mav.N) carry the fork version so SideStore offers
+# tweak-only updates. SideStore ignores CFBundleVersion when both versions are plain x.y.z, so the
+# app's CFBundleShortVersionString becomes <YouTube version>.N (e.g. 21.47.6.3: not semver, which
+# makes SideStore compare version and build exactly) and CFBundleVersion the fork version. YouTube
+# reports both keys to its servers, so its real version is kept under YTKACEYouTubeVersion and the
+# tweak puts it back in memory at launch (Tweak/Entry.mm). Extensions keep YouTube's version
+# string and only get the build number.
 if [[ -n "${YTKACE_BUNDLE_VERSION:-}" ]]; then
   python3 - "$APP" "$YTKACE_BUNDLE_VERSION" <<'PY'
 import pathlib
 import plistlib
+import re
 import sys
 app, version = pathlib.Path(sys.argv[1]), sys.argv[2]
+match = re.search(r"-mav\.(\d+)$", version)
+if match is None:
+    sys.exit(f"YTKACE_BUNDLE_VERSION {version!r} is not <upstream>-mav.N")
 for info in [app / "Info.plist", *app.glob("PlugIns/*.appex/Info.plist"), *app.glob("Extensions/*.appex/Info.plist")]:
     with open(info, "rb") as handle:
         data = plistlib.load(handle)
     data["CFBundleVersion"] = version
+    if info == app / "Info.plist":
+        youtube = data.get("YTKACEYouTubeVersion") or data["CFBundleShortVersionString"]
+        data["YTKACEYouTubeVersion"] = youtube
+        data["CFBundleShortVersionString"] = f"{youtube}.{match.group(1)}"
     with open(info, "wb") as handle:
         plistlib.dump(data, handle, fmt=plistlib.FMT_BINARY)
 PY

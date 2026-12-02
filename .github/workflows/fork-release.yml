@@ -118,7 +118,7 @@ jobs:
           {
             echo "YTKACE fork $VERSION · YouTube $YOUTUBE"
             echo
-            echo "SideStore 显示为 $YOUTUBE ($VERSION)。"
+            echo "SideStore 显示为 $YOUTUBE.${VERSION##*-mav.} ($VERSION)，YouTube 运行时仍上报 $YOUTUBE。"
             echo
             echo "**Changes**"
             git log --no-merges --pretty='- %s' "$range" -- . ':!control' | head -40
