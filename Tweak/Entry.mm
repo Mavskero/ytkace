@@ -62,6 +62,7 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallDuoStatusBarHooks();
     YTKACEInstallNavigationBehaviorHooks();
     YTKACEInstallPlayerGestureHooks();
+    YTKACEInstallEdgeBackHooks();
     YTKACEInstallOverlayVisibilityHooks();
     YTKACEInstallContentVisibilityHooks();
     YTKACEInstallNavigationVisibilityHooks();
@@ -73,6 +74,27 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallReturnDislikeHooks();
     YTKACEInstallSettingsEntryHooks();
     YTKACEInstallNativeSettingsHooks();
+}
+
+// Fork IPAs put the YTKACE version in CFBundleVersion so SideStore sees tweak-only updates, but
+// YouTube reads CFBundleVersion as its own app version and sends it to its servers: with
+// "1.1.9-mav.1" there every video fails to load. Put YouTube's version back in the in-memory
+// Info.plist before any YouTube code runs (this image initializes before the app's own).
+__attribute__((constructor(101)))
+static void YTKACERestoreAppVersion(void) {
+    CFBundleRef bundle = CFBundleGetMainBundle();
+    if (bundle == NULL) return;
+    CFDictionaryRef info = CFBundleGetInfoDictionary(bundle);
+    if (info == NULL) return;
+    CFTypeRef shortVersion = CFDictionaryGetValue(info, CFSTR("CFBundleShortVersionString"));
+    CFTypeRef bundleVersion = CFDictionaryGetValue(info, kCFBundleVersionKey);
+    if (shortVersion == NULL || CFGetTypeID(shortVersion) != CFStringGetTypeID()) return;
+    if (bundleVersion == NULL || CFGetTypeID(bundleVersion) != CFStringGetTypeID()) return;
+    if (CFStringFind((CFStringRef)bundleVersion, CFSTR("-mav."), 0).location == kCFNotFound) return;
+    @try {
+        CFDictionarySetValue((CFMutableDictionaryRef)info, kCFBundleVersionKey, shortVersion);
+    } @catch (__unused NSException *exception) {
+    }
 }
 
 __attribute__((constructor))
