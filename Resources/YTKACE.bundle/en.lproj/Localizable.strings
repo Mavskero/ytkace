@@ -1203,3 +1203,15 @@ Licensed under CC BY-NC-SA 4.0.";
 "Don't let the notch or Dynamic Island cover wide videos in fullscreen." = "Don't let the notch or Dynamic Island cover wide videos in fullscreen.";
 "Remove AI Summaries" = "Remove AI Summaries";
 "Hide the AI summary under videos in Home, search and suggestions." = "Hide the AI summary under videos in Home, search and suggestions.";
+
+/* Edge back, Home chips, fresh Home feed */
+"Pin Home Chips" = "Pin Home Chips";
+"Keep the chip row at the top of Home on screen while the feed scrolls." = "Keep the chip row at the top of Home on screen while the feed scrolls.";
+"Swipe Between Chips" = "Swipe Between Chips";
+"Swipe left or right on the Home feed to move to the next or previous chip." = "Swipe left or right on the Home feed to move to the next or previous chip.";
+"Keep Chip on Refresh" = "Keep Chip on Refresh";
+"Pulling to refresh on a chip refreshes that chip instead of going back to All." = "Pulling to refresh on a chip refreshes that chip instead of going back to All.";
+"Fresh Videos on Refresh" = "Fresh Videos on Refresh";
+"Every refresh of All shows new videos: nothing from the last 5 refreshes comes back." = "Every refresh of All shows new videos: nothing from the last 5 refreshes comes back.";
+"Swipe From Edge to Go Back" = "Swipe From Edge to Go Back";
+"Swiping in from the left or right edge of the screen leaves full screen or goes back, ahead of every other gesture." = "Swiping in from the left or right edge of the screen leaves full screen or goes back, ahead of every other gesture.";

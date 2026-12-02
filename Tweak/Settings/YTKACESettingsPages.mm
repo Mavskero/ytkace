@@ -2000,7 +2000,19 @@ static NSDictionary *YTKACEFeedDefinition(void) {
                                @"Switches the tabbed Home redesign some accounts get back to the normal layout.",
                                @"YTKACE.Preference.Feed.HomeTabsHidden"),
             YTKACEToggleDetail(@"Remove Filter Chips", @"Hide the filter chips at the top of Home and Subscriptions.",
-                               @"YTKACE.Preference.Navigation.TopicsHidden")
+                               @"YTKACE.Preference.Navigation.TopicsHidden"),
+            YTKACEToggleDetail(@"Pin Home Chips",
+                               @"Keep the chip row at the top of Home on screen while the feed scrolls.",
+                               @"YTKACE.Preference.Feed.HomeChipsPinned"),
+            YTKACEToggleDetail(@"Swipe Between Chips",
+                               @"Swipe left or right on the Home feed to move to the next or previous chip.",
+                               @"YTKACE.Preference.Feed.HomeChipSwipe"),
+            YTKACEToggleDetail(@"Keep Chip on Refresh",
+                               @"Pulling to refresh on a chip refreshes that chip instead of going back to All.",
+                               @"YTKACE.Preference.Feed.HomeChipKeepOnRefresh"),
+            YTKACEToggleDetail(@"Fresh Videos on Refresh",
+                               @"Every refresh of All shows new videos: nothing from the last 5 refreshes comes back.",
+                               @"YTKACE.Preference.Feed.FreshHomeRefresh")
         ],
         @[
             YTKACEToggle(@"Remove Shorts Shelves", @"YTKACE.Preference.Shorts.FeedHidden", @"", @""),
@@ -2389,7 +2401,10 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
                                 10.0, 50.0, 5.0, 20.0),
             YTKACEToggleDetail(@"Landscape Only",
                                @"Disable gestures while the player is in portrait.",
-                               @"YTKACE.Preference.Gestures.LandscapeOnly")
+                               @"YTKACE.Preference.Gestures.LandscapeOnly"),
+            YTKACEToggleDetail(@"Swipe From Edge to Go Back",
+                               @"Swiping in from the left or right edge of the screen leaves full screen or goes back, ahead of every other gesture.",
+                               @"YTKACE.Preference.Gestures.EdgeBack")
         ],
         @[
             YTKACEToggleDetail(@"Level Indicator",

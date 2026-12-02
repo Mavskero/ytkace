@@ -77,6 +77,11 @@ static BOOL YTKACEContentContains(NSString *token,
 static id YTKACEContentValue(id object, NSString *key);
 static NSArray<NSString *> *YTKACEProductsMarkers(void);
 static BOOL YTKACEHideTopics(void);
+void YTKACEHomeChipBarUpdated(id collectionViewController, id renderer, id browseIdentifier);
+BOOL YTKACEHomeChipsPinned(id combo);
+double YTKACEHomeChipsPinnedOffset(id combo, double headerHeight, double topOffset);
+void YTKACEHomeFeedReloaded(void);
+NSArray *YTKACEFreshHomeFeedSections(id receiver, NSArray *sections, BOOL fullReload);
 static BOOL YTKACEEnsureStructuralActionHook(void);
 static BOOL YTKACEEnsureActionCellControllerHooks(void);
 static BOOL YTKACEEnsureActionCollectionLayoutHook(void);
@@ -2639,6 +2644,10 @@ static id YTKACESectionControllers(id receiver, SEL selector,
     if (OriginalSectionControllers == NULL) return nil;
     YTKACEEnsureStructuralActionHook();
     NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
+    if (YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceHome) {
+        filtered = YTKACEFreshHomeFeedSections(receiver, filtered, YES);
+        YTKACEHomeFeedReloaded();
+    }
     return ((id (*)(id, SEL, id, id))OriginalSectionControllers)(
         receiver, selector, filtered, reloadMap);
 }
@@ -3145,6 +3154,7 @@ static IMP OriginalChipBarImplUpdate;
 static void YTKACEChipBarForward(IMP original, id receiver, SEL selector, id collectionViewController,
                                  id host, id renderer, id browseIdentifier, id sectionList) {
     if (YTKACEHideTopicsHeader()) return;
+    YTKACEHomeChipBarUpdated(collectionViewController, renderer, browseIdentifier);
     if (original != NULL) {
         ((void (*)(id, SEL, id, id, id, id, id))original)(
             receiver, selector, collectionViewController, host, renderer,
@@ -3251,6 +3261,8 @@ static void YTKACESetHeaderHeights(id receiver, SEL selector,
                                     BOOL animated) {
     if (YTKACEHideTopicsHeaderFor(receiver)) {
         subheaderHeight = 0.0;
+    } else {
+        topOffset = YTKACEHomeChipsPinnedOffset(receiver, headerHeight, topOffset);
     }
     if (OriginalSetHeaderHeights != NULL) {
         ((void (*)(id, SEL, double, double, double, BOOL))OriginalSetHeaderHeights)(
@@ -3260,6 +3272,7 @@ static void YTKACESetHeaderHeights(id receiver, SEL selector,
 
 static BOOL YTKACEShouldHideSubheader(id receiver, SEL selector) {
     if (YTKACEHideTopicsHeaderFor(receiver)) return YES;
+    if (YTKACEHomeChipsPinned(receiver)) return NO;
     return OriginalShouldHideSubheader != NULL &&
         ((BOOL (*)(id, SEL))OriginalShouldHideSubheader)(receiver, selector);
 }
@@ -3268,6 +3281,9 @@ static void YTKACEAddSections(id receiver, SEL selector, NSArray *sections) {
     if (OriginalAddSections != NULL) {
         YTKACEEnsureStructuralActionHook();
         NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
+        if (YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceHome) {
+            filtered = YTKACEFreshHomeFeedSections(receiver, filtered, NO);
+        }
         ((void (*)(id, SEL, id))OriginalAddSections)(
             receiver, selector, filtered);
     }

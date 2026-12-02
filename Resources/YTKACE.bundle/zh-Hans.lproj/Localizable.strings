@@ -1192,3 +1192,15 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 数据。
 "Don't let the notch or Dynamic Island cover wide videos in fullscreen." = "全屏时不让刘海或灵动岛遮挡宽屏视频。";
 "Remove AI Summaries" = "移除 AI 摘要";
 "Hide the AI summary under videos in Home, search and suggestions." = "隐藏首页、搜索和推荐中视频下方的 AI 摘要。";
+
+/* Edge back, Home chips, fresh Home feed */
+"Pin Home Chips" = "固定首页顶栏";
+"Keep the chip row at the top of Home on screen while the feed scrolls." = "滚动信息流时，首页顶部的“全部”“发现新视频”等标签栏始终显示。";
+"Swipe Between Chips" = "左右滑动切换标签";
+"Swipe left or right on the Home feed to move to the next or previous chip." = "在首页信息流上左右滑动，切换到下一个或上一个标签页。";
+"Keep Chip on Refresh" = "刷新后停留在当前标签";
+"Pulling to refresh on a chip refreshes that chip instead of going back to All." = "在某个标签页下拉刷新时，刷新的是该标签页，而不会跳回“全部”。";
+"Fresh Videos on Refresh" = "刷新时只显示新视频";
+"Every refresh of All shows new videos: nothing from the last 5 refreshes comes back." = "“全部”每次刷新都显示新视频：最近 5 次刷新出现过的视频不会再出现。";
+"Swipe From Edge to Go Back" = "屏幕边缘侧滑返回";
+"Swiping in from the left or right edge of the screen leaves full screen or goes back, ahead of every other gesture." = "从屏幕左右边缘向内滑动：全屏时退出全屏，否则返回上一页，优先于其他所有手势。";
