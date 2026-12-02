@@ -1,0 +1,144 @@
+Package: com.itzzace.ytkace
+Version: 1.1.9-mav.1
+Architecture: iphoneos-arm64
+Maintainer: itzzace
+Installed-Size: 7648
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.1.9-mav.1_rootless.deb
+Size: 2357034
+MD5sum: ba030c4190f9efa2115b10ffc8808db9
+SHA1: d0417dc2cecaf7c535b7079d1801e2687262ce9f
+SHA256: 965a45de2dfc3da2ed624050148849b90350f54c2f14eb5e634d516cc28357fb
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.1.9-mav.1
+Architecture: iphoneos-arm64e
+Maintainer: itzzace
+Installed-Size: 7648
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.1.9-mav.1_roothide.deb
+Size: 2357304
+MD5sum: f2e0c59a5485a628da23a8cb516e23d3
+SHA1: 35eeda665ca70855c634a731852c5c6078fb125b
+SHA256: c851aeb598dd9d8de686588d5074384156107af09b661d3c9cf42398c8bdd4c7
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.2.0-mav.1
+Architecture: iphoneos-arm64e
+Maintainer: itzzace
+Installed-Size: 7732
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.2.0-mav.1_roothide.deb
+Size: 2381868
+MD5sum: b4db7adc81ec557d09c1c7df5552c182
+SHA1: a7086335ce32b74f1b17c42451917e4cbb0c8e25
+SHA256: 2a9862686c626991767e8debac6e361d50f4c3bff8fdc6f037df6ac837611933
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.2.0-mav.1
+Architecture: iphoneos-arm64
+Maintainer: itzzace
+Installed-Size: 7732
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.2.0-mav.1_rootless.deb
+Size: 2384680
+MD5sum: 984e2fa505223c01ed1297fe06951563
+SHA1: ac193acb41e5c0b9cf453d18b44f095f44372f07
+SHA256: a744be9549f62f34e785b1e927f64abc55891b2e7096d0343eb2e8448e7bc55c
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.2.0-mav.2
+Architecture: iphoneos-arm64e
+Maintainer: itzzace
+Installed-Size: 7732
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.2.0-mav.2_roothide.deb
+Size: 2383462
+MD5sum: cf6943123562c131ff9a3d0e26c0c8b0
+SHA1: 7a9f1abf0f4b95157aff1c232ac5ae0f463785e3
+SHA256: dd1dfb5d9a866e26d1b1d3b74c639618d29de058c1d9230d7313d4c254d944ea
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.2.0-mav.2
+Architecture: iphoneos-arm64
+Maintainer: itzzace
+Installed-Size: 7732
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.2.0-mav.2_rootless.deb
+Size: 2383562
+MD5sum: 8a67c472d38120cbffac930ae0bdbd13
+SHA1: 44192b74a58ca261e6d847bc4d1c9ed951b25833
+SHA256: 0cca9a39e61bc11cca76e1cd6280ab71dda1348531412467998a6c163512b8b2
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.2.0-mav.3
+Architecture: iphoneos-arm64e
+Maintainer: itzzace
+Installed-Size: 7732
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.2.0-mav.3_roothide.deb
+Size: 2383508
+MD5sum: 179b13fae49c7bd875afb0a77737b820
+SHA1: 6ef781c165a1722e4649e8aa492fba4be03087a7
+SHA256: 31f5d3bfbfc1796eccb1f11165b583e6a6fa8e59137da558a6a45bb7daea02dc
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
+Package: com.itzzace.ytkace
+Version: 1.2.0-mav.3
+Architecture: iphoneos-arm64
+Maintainer: itzzace
+Installed-Size: 7732
+Depends: mobilesubstrate | ellekit, firmware (>= 15.0)
+Filename: debs/com.itzzace.ytkace_1.2.0-mav.3_rootless.deb
+Size: 2383514
+MD5sum: 0cb09a4442a9e0e7b3cfce308e026e11
+SHA1: b54613290bd99fa5a8fd56c31157df6a7206bba4
+SHA256: 7cd9c921ef31cc3857f087958bf850c6acf04ca407d69b0b234bcd3627aec2b0
+Section: Tweaks
+Homepage: https://github.com/itzzace/ytkace
+Description: Open-source YouTube enhancement with downloads, SponsorBlock, background playback and interface controls
+Tag: role::enduser
+Author: itzzace
+Name: YTKACE
+
