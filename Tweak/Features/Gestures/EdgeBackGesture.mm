@@ -35,7 +35,8 @@ static NSString *const YTKACEEdgeBackExitKey = @"YTKACE.Preference.Gestures.Edge
 static const CGFloat YTKACEEdgeBackCommit = 64.0;     // drag needed to go back
 static const CGFloat YTKACEEdgeBackFling = 900.0;     // or a quick flick...
 static const CGFloat YTKACEEdgeBackFlingMin = 24.0;   // ...of at least this much
-static const NSTimeInterval YTKACEEdgeBackExitWindow = 2.0;
+// as long as the "swipe back again" notice stays on screen (YTKACEShowNotice: 3 s)
+static const NSTimeInterval YTKACEEdgeBackExitWindow = 3.0;
 static const void *YTKACEEdgeBackAttachedKey = &YTKACEEdgeBackAttachedKey;
 
 typedef NS_ENUM(NSInteger, YTKACEEdgeBackAction) {
@@ -239,10 +240,21 @@ static UIControl *YTKACEEdgePanelCloseButton(UIWindow *window) {
     return nil;
 }
 
+// The topmost page shown over root that is really on screen. Rotating and
+// switching to and from full screen can leave a presented controller behind
+// with no visible view; treating that as "something on top" would make every
+// back swipe try (and fail) to dismiss it.
 static UIViewController *YTKACEEdgeTopPresented(UIViewController *root) {
     UIViewController *top = root;
-    while (top.presentedViewController != nil && !top.presentedViewController.isBeingDismissed) {
-        top = top.presentedViewController;
+    for (UIViewController *walk = root.presentedViewController; walk != nil;
+         walk = walk.presentedViewController) {
+        if (walk.isBeingDismissed) break;
+        if (walk.isBeingPresented || !walk.isViewLoaded) continue;
+        UIView *view = walk.view;
+        if (!YTKACEEdgeViewVisible(view)) continue;
+        CGRect frame = [view convertRect:view.bounds toView:nil];
+        if (CGRectGetWidth(frame) < 40.0 || CGRectGetHeight(frame) < 40.0) continue;
+        top = walk;
     }
     return top;
 }
@@ -358,6 +370,7 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
 @property(nonatomic, strong) UIImpactFeedbackGenerator *haptic;
 @property(nonatomic, strong) NSDate *exitArmedAt;
 @property(nonatomic, assign) BOOL keyboardShown;
+@property(nonatomic, strong) NSHashTable<UIGestureRecognizer *> *recognizers;
 + (instancetype)shared;
 @end
 
@@ -377,10 +390,13 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
     *target = nil;
     if (window == nil || !YTKACEEdgeBackEnabled()) return YTKACEEdgeBackActionNone;
 
-    // 1. keyboard
+    // 1. keyboard: only while a text field really is being edited (a
+    // remembered "keyboard shown" flag can miss the hide notification during
+    // rotation and then swallow every back swipe)
     if (self.keyboardShown) {
         UIResponder *responder = YTKACEEdgeSend(window, @"firstResponder");
-        if ([responder conformsToProtocol:@protocol(UITextInput)] || responder == nil) {
+        if (responder != nil && responder.isFirstResponder &&
+            [responder conformsToProtocol:@protocol(UITextInput)]) {
             *target = responder;
             return YTKACEEdgeBackActionKeyboard;
         }
@@ -531,11 +547,16 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
         case YTKACEEdgeBackActionExitApp:
             if (self.exitArmedAt != nil && -self.exitArmedAt.timeIntervalSinceNow < YTKACEEdgeBackExitWindow) {
                 self.exitArmedAt = nil;
-                // same as pressing the home button: YouTube goes to the background
-                SEL suspend = NSSelectorFromString(@"suspend");
-                if ([UIApplication.sharedApplication respondsToSelector:suspend]) {
-                    ((void (*)(id, SEL))objc_msgSend)(UIApplication.sharedApplication, suspend);
-                }
+                // same as pressing the home button: YouTube goes to the background.
+                // Let the arrow finish and the finger lift first.
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)),
+                               dispatch_get_main_queue(), ^{
+                    SEL suspend = NSSelectorFromString(@"suspend");
+                    UIApplication *application = UIApplication.sharedApplication;
+                    BOOL can = [application respondsToSelector:suspend];
+                    YTKACEDebugLog(@"edge-back", @"exit: suspend available=%d", can);
+                    if (can) ((void (*)(id, SEL))objc_msgSend)(application, suspend);
+                });
             } else {
                 self.exitArmedAt = [NSDate date];
                 YTKACEShowNotice(YTKACELocalized(@"Swipe back again to exit"));
@@ -553,6 +574,37 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
     return [recognizer isKindOfClass:YTKACEEdgeBackPanGestureRecognizer.class];
 }
 
+// Rotating the screen or switching to and from full screen while a finger is
+// down can lose that finger's end: the recognizer then thinks the finger is
+// still on the screen, refuses every new one, and the back swipe is dead until
+// the app restarts. When a new touch starts and none of the touches the
+// recognizer holds is still on the screen, reset it.
+- (void)resetIfStale:(UIGestureRecognizer *)recognizer event:(UIEvent *)event {
+    UIGestureRecognizerState state = recognizer.state;
+    BOOL busy = recognizer.numberOfTouches > 0 || state == UIGestureRecognizerStateBegan ||
+        state == UIGestureRecognizerStateChanged;
+    if (!busy || event.allTouches.count == 0) return;
+    // only when every finger on the screen has just come down: a finger the
+    // recognizer really holds would show up here as moving, resting or lifting
+    for (UITouch *touch in event.allTouches) {
+        if (touch.phase != UITouchPhaseBegan) return;
+    }
+    YTKACEDebugLog(@"edge-back", @"reset stuck recognizer state=%ld touches=%lu", (long)state,
+                   (unsigned long)recognizer.numberOfTouches);
+    recognizer.enabled = NO;
+    recognizer.enabled = YES;
+    YTKACEEdgeBackPanGestureRecognizer *pan = (YTKACEEdgeBackPanGestureRecognizer *)recognizer;
+    [self hideArrowCommitted:NO fromLeft:pan.fromLeft];
+    self.plannedAction = YTKACEEdgeBackActionNone;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveEvent:(UIEvent *)event {
+    if ([self isOurs:recognizer] && event.type == UIEventTypeTouches) {
+        [self resetIfStale:recognizer event:event];
+    }
+    return YES;
+}
+
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
     UIWindow *window = (UIWindow *)recognizer.view;
     if (![window isKindOfClass:UIWindow.class] || !YTKACEEdgeBackEnabled()) return NO;
@@ -565,6 +617,9 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
     if (!left && !right) return NO;
     id target = nil;
     YTKACEEdgeBackAction action = [self actionForWindow:window target:&target];
+    YTKACEDebugLog(@"edge-back", @"touch %@ action=%ld target=%@ window=%@ %@",
+                   left ? @"left" : @"right", (long)action, NSStringFromClass([target class]),
+                   NSStringFromClass(window.class), NSStringFromCGRect(window.bounds));
     if (action == YTKACEEdgeBackActionNone) return NO;
     YTKACEEdgeBackPanGestureRecognizer *pan = (YTKACEEdgeBackPanGestureRecognizer *)recognizer;
     pan.fromLeft = left;
@@ -691,6 +746,22 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
     pan.delaysTouchesBegan = NO;
     [window addGestureRecognizer:pan];
     objc_setAssociatedObject(window, YTKACEEdgeBackAttachedKey, pan, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (self.recognizers == nil) self.recognizers = [NSHashTable weakObjectsHashTable];
+    [self.recognizers addObject:pan];
+}
+
+// Leaving the app and coming back cancel touches; make sure no
+// recognizer is left holding a finger that is gone.
+- (void)resetAll:(NSNotification *)notification {
+    for (UIGestureRecognizer *recognizer in self.recognizers.allObjects) {
+        if (recognizer.state == UIGestureRecognizerStatePossible && recognizer.numberOfTouches == 0) continue;
+        YTKACEDebugLog(@"edge-back", @"reset on %@ state=%ld touches=%lu", notification.name,
+                       (long)recognizer.state, (unsigned long)recognizer.numberOfTouches);
+        recognizer.enabled = NO;
+        recognizer.enabled = YES;
+    }
+    [self hideArrowCommitted:NO fromLeft:YES];
+    self.plannedAction = YTKACEEdgeBackActionNone;
 }
 
 - (void)windowChanged:(NSNotification *)notification {
@@ -725,6 +796,11 @@ void YTKACEInstallEdgeBackHooks(void) {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     for (NSNotificationName name in @[UIWindowDidBecomeKeyNotification, UIWindowDidBecomeVisibleNotification]) {
         [center addObserver:coordinator selector:@selector(windowChanged:) name:name object:nil];
+    }
+    // (rotation is covered by resetIfStale: tilting the phone mid-swipe must not cancel it)
+    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification,
+                                      UIApplicationDidBecomeActiveNotification]) {
+        [center addObserver:coordinator selector:@selector(resetAll:) name:name object:nil];
     }
     [center addObserver:coordinator selector:@selector(keyboardShown:)
                    name:UIKeyboardDidShowNotification object:nil];
