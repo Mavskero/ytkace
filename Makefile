@@ -91,6 +91,9 @@ YTKACE_FILES = \
 	Tweak/Features/Playback/PlayerGlass.mm \
 	Tweak/Features/Navigation/NavigationBehaviorHooks.mm \
 	Tweak/Features/Gestures/PlayerGestures.mm \
+	Tweak/Features/Gestures/EdgeBackGesture.mm \
+	Tweak/Features/Interface/HomeChipNavigation.mm \
+	Tweak/Features/Interface/FreshHomeFeed.mm \
 	Tweak/Features/Interface/OverlayVisibilityHooks.mm \
 	Tweak/Features/Interface/ContentVisibilityHooks.mm \
 	Tweak/Features/Interface/ActionBarModel.mm \

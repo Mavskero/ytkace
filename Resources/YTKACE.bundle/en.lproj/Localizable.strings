@@ -1239,3 +1239,28 @@ Licensed under CC BY-NC-SA 4.0.";
 "Drop a button here to put it in ⋯." = "Drop a button here to put it in ⋯.";
 "Fill Screen" = "Fill Screen";
 "Playback Settings" = "Playback Settings";
+
+/* Edge back, Home chips, fresh Home feed */
+"Pin Home Chips" = "Pin Home Chips";
+"Keep the chip row at the top of Home on screen while the feed scrolls." = "Keep the chip row at the top of Home on screen while the feed scrolls.";
+"Swipe Between Chips" = "Swipe Between Chips";
+"Swipe left or right on the Home feed to move to the next or previous chip." = "Swipe left or right on the Home feed to move to the next or previous chip.";
+"Keep Chip on Refresh" = "Keep Chip on Refresh";
+"Pulling to refresh on a chip refreshes that chip instead of going back to All." = "Pulling to refresh on a chip refreshes that chip instead of going back to All.";
+"Fresh Videos on Refresh" = "Fresh Videos on Refresh";
+"Every refresh of All shows new videos: nothing from the last 5 refreshes comes back." = "Every refresh of All shows new videos: nothing from the last 5 refreshes comes back.";
+"Swipe From Edge to Go Back" = "Swipe From Edge to Go Back";
+"Android-style back anywhere in the app: swipe in from the edge of the screen. Wins over every other gesture." = "Android-style back anywhere in the app: swipe in from the edge of the screen. Wins over every other gesture.";
+"Back Gesture Edges" = "Back Gesture Edges";
+"Which screen edges the back swipe starts from." = "Which screen edges the back swipe starts from.";
+"Both Edges" = "Both Edges";
+"Left Edge" = "Left Edge";
+"Right Edge" = "Right Edge";
+"Back Gesture Sensitivity" = "Back Gesture Sensitivity";
+"How wide the strip along the edge is." = "How wide the strip along the edge is.";
+"Low" = "Low";
+"High" = "High";
+"Highest" = "Highest";
+"Swipe Twice to Leave" = "Swipe Twice to Leave";
+"With nothing left to go back to, swipe back twice to leave YouTube." = "With nothing left to go back to, swipe back twice to leave YouTube.";
+"Swipe back again to exit" = "Swipe back again to exit";

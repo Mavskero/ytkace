@@ -2021,7 +2021,19 @@ static NSDictionary *YTKACEFeedDefinition(void) {
             YTKACEToggleDetail(@"Remove Filter Chips", @"Hide the filter chips at the top of Home and Subscriptions.",
                                @"YTKACE.Preference.Navigation.TopicsHidden"),
             YTKACEToggleDetail(@"Stop Feed Previews", @"Don't play videos in the feed when you scroll or rest a finger on them.",
-                               @"YTKACE.Preference.Feed.InlinePlaybackDisabled")
+                               @"YTKACE.Preference.Feed.InlinePlaybackDisabled"),
+            YTKACEToggleDetail(@"Pin Home Chips",
+                               @"Keep the chip row at the top of Home on screen while the feed scrolls.",
+                               @"YTKACE.Preference.Feed.HomeChipsPinned"),
+            YTKACEToggleDetail(@"Swipe Between Chips",
+                               @"Swipe left or right on the Home feed to move to the next or previous chip.",
+                               @"YTKACE.Preference.Feed.HomeChipSwipe"),
+            YTKACEToggleDetail(@"Keep Chip on Refresh",
+                               @"Pulling to refresh on a chip refreshes that chip instead of going back to All.",
+                               @"YTKACE.Preference.Feed.HomeChipKeepOnRefresh"),
+            YTKACEToggleDetail(@"Fresh Videos on Refresh",
+                               @"Every refresh of All shows new videos: nothing from the last 5 refreshes comes back.",
+                               @"YTKACE.Preference.Feed.FreshHomeRefresh")
         ],
         @[
             YTKACEToggle(@"Remove Shorts Shelves", @"YTKACE.Preference.Shorts.FeedHidden", @"", @""),
@@ -2416,7 +2428,19 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
                                 10.0, 50.0, 5.0, 20.0),
             YTKACEToggleDetail(@"Landscape Only",
                                @"Disable gestures while the player is in portrait.",
-                               @"YTKACE.Preference.Gestures.LandscapeOnly")
+                               @"YTKACE.Preference.Gestures.LandscapeOnly"),
+            YTKACEToggleDetail(@"Swipe From Edge to Go Back",
+                               @"Android-style back anywhere in the app: swipe in from the edge of the screen. Wins over every other gesture.",
+                               @"YTKACE.Preference.Gestures.EdgeBack"),
+            YTKACEPickerDetail(@"Back Gesture Edges", @"Which screen edges the back swipe starts from.",
+                @"YTKACE.Preference.Gestures.EdgeBackSides",
+                @[@"Both Edges", @"Left Edge", @"Right Edge"], @[@0, @1, @2], 0),
+            YTKACEPickerDetail(@"Back Gesture Sensitivity", @"How wide the strip along the edge is.",
+                @"YTKACE.Preference.Gestures.EdgeBackWidth",
+                @[@"Low", @"Default", @"High", @"Highest"], @[@16, @24, @32, @44], 1),
+            YTKACEToggleDetail(@"Swipe Twice to Leave",
+                               @"With nothing left to go back to, swipe back twice to leave YouTube.",
+                               @"YTKACE.Preference.Gestures.EdgeBackExit")
         ],
         @[
             YTKACEToggleDetail(@"Level Indicator",

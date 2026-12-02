@@ -115,6 +115,8 @@ void YTKACEApplyTopNavigationGlass(UIView *container);
 UIView *YTKACEMakeSettingsGlass(void);
 void YTKACEInstallNavigationBehaviorHooks(void);
 void YTKACEInstallPlayerGestureHooks(void);
+void YTKACEInstallEdgeBackHooks(void);
+BOOL YTKACEEdgeBackClaimsPoint(UIView *view, CGPoint point);
 void YTKACEInstallSettingsEntryHooks(void);
 void YTKACEInstallNativeSettingsHooks(void);
 void YTKACEInstallOverlayVisibilityHooks(void);
