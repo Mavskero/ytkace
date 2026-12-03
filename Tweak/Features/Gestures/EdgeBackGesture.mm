@@ -371,6 +371,8 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
 @property(nonatomic, strong) NSDate *exitArmedAt;
 @property(nonatomic, assign) BOOL keyboardShown;
 @property(nonatomic, strong) NSHashTable<UIGestureRecognizer *> *recognizers;
+// the finger the back swipe is following (UIKit keeps it alive only while it is down)
+@property(nonatomic, weak) UITouch *activeTouch;
 + (instancetype)shared;
 @end
 
@@ -579,23 +581,53 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
 // still on the screen, refuses every new one, and the back swipe is dead until
 // the app restarts. When a new touch starts and none of the touches the
 // recognizer holds is still on the screen, reset it.
-- (void)resetIfStale:(UIGestureRecognizer *)recognizer event:(UIEvent *)event {
+static BOOL YTKACEEdgeRecognizerBusy(UIGestureRecognizer *recognizer) {
     UIGestureRecognizerState state = recognizer.state;
-    BOOL busy = recognizer.numberOfTouches > 0 || state == UIGestureRecognizerStateBegan ||
+    return recognizer.numberOfTouches > 0 || state == UIGestureRecognizerStateBegan ||
         state == UIGestureRecognizerStateChanged;
-    if (!busy || event.allTouches.count == 0) return;
-    // only when every finger on the screen has just come down: a finger the
-    // recognizer really holds would show up here as moving, resting or lifting
-    for (UITouch *touch in event.allTouches) {
-        if (touch.phase != UITouchPhaseBegan) return;
-    }
-    YTKACEDebugLog(@"edge-back", @"reset stuck recognizer state=%ld touches=%lu", (long)state,
+}
+
+- (void)resetRecognizer:(UIGestureRecognizer *)recognizer why:(NSString *)why {
+    YTKACEDebugLog(@"edge-back", @"reset (%@) state=%ld touches=%lu", why, (long)recognizer.state,
                    (unsigned long)recognizer.numberOfTouches);
     recognizer.enabled = NO;
     recognizer.enabled = YES;
     YTKACEEdgeBackPanGestureRecognizer *pan = (YTKACEEdgeBackPanGestureRecognizer *)recognizer;
     [self hideArrowCommitted:NO fromLeft:pan.fromLeft];
     self.plannedAction = YTKACEEdgeBackActionNone;
+    self.activeTouch = nil;
+}
+
+- (void)resetIfStale:(UIGestureRecognizer *)recognizer event:(UIEvent *)event {
+    if (!YTKACEEdgeRecognizerBusy(recognizer) || event.allTouches.count == 0) return;
+    // The finger it followed has lifted or is gone, yet it still counts it.
+    UITouch *active = self.activeTouch;
+    if (active == nil || active.phase == UITouchPhaseEnded || active.phase == UITouchPhaseCancelled ||
+        ![event.allTouches containsObject:active]) {
+        [self resetRecognizer:recognizer why:@"finger gone"];
+        return;
+    }
+    // Every finger on the screen has just come down: a finger the recognizer
+    // really holds would show up here as moving, resting or lifting.
+    for (UITouch *touch in event.allTouches) {
+        if (touch.phase != UITouchPhaseBegan) return;
+    }
+    [self resetRecognizer:recognizer why:@"all new"];
+}
+
+// After a swipe ends the recognizer should be idle with no finger. If not,
+// clear it now rather than wait for the next touch.
+- (void)checkIdleSoon:(UIGestureRecognizer *)recognizer {
+    __weak UIGestureRecognizer *weakRecognizer = recognizer;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UIGestureRecognizer *strong = weakRecognizer;
+        if (strong == nil || !YTKACEEdgeRecognizerBusy(strong)) return;
+        UITouch *active = self.activeTouch;
+        if (active != nil && active.phase != UITouchPhaseEnded && active.phase != UITouchPhaseCancelled) {
+            return;  // a new swipe already started
+        }
+        [self resetRecognizer:strong why:@"not idle after end"];
+    });
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveEvent:(UIEvent *)event {
@@ -608,13 +640,28 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
     UIWindow *window = (UIWindow *)recognizer.view;
     if (![window isKindOfClass:UIWindow.class] || !YTKACEEdgeBackEnabled()) return NO;
-    if (recognizer.numberOfTouches > 0) return NO;
     CGPoint point = [touch locationInView:window];
     const CGFloat width = CGRectGetWidth(window.bounds);
+    const BOOL nearEdge = point.x <= 80.0 || point.x >= width - 80.0;
+    if (recognizer.numberOfTouches > 0) {
+        if (nearEdge) {
+            YTKACEDebugLog(@"edge-back", @"refuse x=%.0f: holding %lu touch(es) state=%ld", point.x,
+                           (unsigned long)recognizer.numberOfTouches, (long)recognizer.state);
+        }
+        return NO;
+    }
     const NSInteger sides = YTKACEEdgeBackSides();
-    BOOL left = sides != 2 && point.x <= YTKACEEdgeBackZone(window, YES);
-    BOOL right = sides != 1 && point.x >= width - YTKACEEdgeBackZone(window, NO);
-    if (!left && !right) return NO;
+    const CGFloat leftZone = YTKACEEdgeBackZone(window, YES);
+    const CGFloat rightZone = YTKACEEdgeBackZone(window, NO);
+    BOOL left = sides != 2 && point.x <= leftZone;
+    BOOL right = sides != 1 && point.x >= width - rightZone;
+    if (!left && !right) {
+        if (nearEdge) {
+            YTKACEDebugLog(@"edge-back", @"refuse x=%.0f: outside zone (width=%.0f zones=%.0f/%.0f sides=%ld)",
+                           point.x, width, leftZone, rightZone, (long)sides);
+        }
+        return NO;
+    }
     id target = nil;
     YTKACEEdgeBackAction action = [self actionForWindow:window target:&target];
     YTKACEDebugLog(@"edge-back", @"touch %@ action=%ld target=%@ window=%@ %@",
@@ -626,20 +673,28 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
     pan.startY = point.y;
     self.plannedAction = action;
     self.plannedWindow = window;
+    self.activeTouch = touch;
     return YES;
 }
 
 // Only a sideways drag toward the middle of the screen; anything else (like
 // the brightness and volume swipes along the edge) fails at once.
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
-    if (![self isOurs:recognizer] || self.plannedWindow != recognizer.view) return NO;
+    if (![self isOurs:recognizer]) return NO;
+    if (self.plannedWindow != recognizer.view) {
+        YTKACEDebugLog(@"edge-back", @"no begin: planned window changed");
+        return NO;
+    }
     YTKACEEdgeBackPanGestureRecognizer *pan = (YTKACEEdgeBackPanGestureRecognizer *)recognizer;
     CGPoint translation = [pan translationInView:pan.view];
     CGPoint velocity = [pan velocityInView:pan.view];
     CGFloat inward = pan.fromLeft ? translation.x : -translation.x;
     CGFloat inwardVelocity = pan.fromLeft ? velocity.x : -velocity.x;
-    if (inward <= 0.0 && inwardVelocity <= 0.0) return NO;
-    return fabs(translation.x) >= fabs(translation.y) * 0.8 || fabs(velocity.x) >= fabs(velocity.y);
+    BOOL begin = !(inward <= 0.0 && inwardVelocity <= 0.0) &&
+        (fabs(translation.x) >= fabs(translation.y) * 0.8 || fabs(velocity.x) >= fabs(velocity.y));
+    YTKACEDebugLog(@"edge-back", @"%@ %@ move=(%.0f,%.0f) speed=(%.0f,%.0f)", begin ? @"begin" : @"no begin",
+                   pan.fromLeft ? @"left" : @"right", translation.x, translation.y, velocity.x, velocity.y);
+    return begin;
 }
 
 - (BOOL)gestureRecognizer:(__unused UIGestureRecognizer *)recognizer
@@ -694,6 +749,8 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
                 (velocity >= YTKACEEdgeBackFling && inward >= YTKACEEdgeBackFlingMin);
             // drifted back toward the edge after arming: cancelled, like Android
             if (velocity < -300.0 && inward < YTKACEEdgeBackCommit * 1.5) commit = NO;
+            YTKACEDebugLog(@"edge-back", @"end %@ inward=%.0f speed=%.0f commit=%d",
+                           pan.fromLeft ? @"left" : @"right", inward, velocity, commit);
             [self hideArrowCommitted:commit fromLeft:pan.fromLeft];
             if (commit) {
                 // the screen may have changed since the finger went down
@@ -702,12 +759,16 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
                 [self performAction:action target:target];
             }
             self.plannedAction = YTKACEEdgeBackActionNone;
+            [self checkIdleSoon:pan];
             break;
         }
         case UIGestureRecognizerStateCancelled:
         case UIGestureRecognizerStateFailed:
+            YTKACEDebugLog(@"edge-back", @"cancelled %@ state=%ld", pan.fromLeft ? @"left" : @"right",
+                           (long)pan.state);
             [self hideArrowCommitted:NO fromLeft:pan.fromLeft];
             self.plannedAction = YTKACEEdgeBackActionNone;
+            [self checkIdleSoon:pan];
             break;
         default:
             break;
@@ -755,13 +816,11 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
 - (void)resetAll:(NSNotification *)notification {
     for (UIGestureRecognizer *recognizer in self.recognizers.allObjects) {
         if (recognizer.state == UIGestureRecognizerStatePossible && recognizer.numberOfTouches == 0) continue;
-        YTKACEDebugLog(@"edge-back", @"reset on %@ state=%ld touches=%lu", notification.name,
-                       (long)recognizer.state, (unsigned long)recognizer.numberOfTouches);
-        recognizer.enabled = NO;
-        recognizer.enabled = YES;
+        [self resetRecognizer:recognizer why:notification.name];
     }
     [self hideArrowCommitted:NO fromLeft:YES];
     self.plannedAction = YTKACEEdgeBackActionNone;
+    self.activeTouch = nil;
 }
 
 - (void)windowChanged:(NSNotification *)notification {
