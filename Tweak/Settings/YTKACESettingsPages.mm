@@ -226,6 +226,29 @@ static NSDictionary *YTKACEPercentSlider(NSString *title,
     return item;
 }
 
+// A back swipe strip width for one edge of one screen. Moving it lays a
+// see-through band of that width along the edge (EdgeBackWidth.mm).
+static NSDictionary *YTKACEEdgeWidthSlider(NSString *title, BOOL inner, BOOL left) {
+    NSMutableDictionary *row = [YTKACEStackedSlider(title, YTKACEEdgeBackWidthKeyFor(inner, left),
+                                                    YTKACEEdgeBackWidthMinimum, YTKACEEdgeBackWidthMaximum,
+                                                    1.0, YTKACEEdgeBackDefaultWidth(inner, left),
+                                                    @"points") mutableCopy];
+    row[@"edgePreview"] = left ? @"left" : @"right";
+    row[@"edgeInner"] = @(inner);
+    return row;
+}
+
+static NSString *YTKACEEdgeWidthPreviewText(NSDictionary *item, double value) {
+    NSString *text = [NSString stringWithFormat:@"%@ %.0f pt", item[@"title"], value];
+    BOOL inner = [item[@"edgeInner"] boolValue];
+    BOOL now = YTKACEEdgeWidthOnInnerScreenNow();
+    if (now != inner) {
+        text = [text stringByAppendingFormat:@" · %@",
+                YTKACELocalized(now ? @"Now on the inner screen" : @"Now on the outer screen")];
+    }
+    return text;
+}
+
 static UIButton *YTKACEStepControl(BOOL increment,
                                    UISlider *slider,
                                    id target,
@@ -262,6 +285,9 @@ static NSString *YTKACESliderValueText(NSDictionary *item, double value) {
     }
     if ([unit isEqualToString:@"speed"]) {
         return [YTKACETrimmedNumber(value) stringByAppendingString:@"x"];
+    }
+    if ([unit isEqualToString:@"points"]) {
+        return [NSString stringWithFormat:@"%.0f pt", value];
     }
     return [NSString stringWithFormat:YTKACELocalized(@"%@ seconds"),
             [NSString stringWithFormat:@"%.0f", value]];
@@ -959,6 +985,15 @@ willDisplayHeaderView:(UIView *)view
         [slider addTarget:self
                    action:@selector(sliderChanged:)
          forControlEvents:UIControlEventValueChanged];
+        if (item[@"edgePreview"] != nil) {
+            [slider addTarget:self
+                       action:@selector(edgeSliderBegan:)
+             forControlEvents:UIControlEventTouchDown];
+            [slider addTarget:self
+                       action:@selector(edgeSliderEnded:)
+             forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside |
+                              UIControlEventTouchCancel];
+        }
 
         UIStackView *heading = [[UIStackView alloc] initWithArrangedSubviews:@[caption, readout]];
         heading.axis = UILayoutConstraintAxisHorizontal;
@@ -1122,6 +1157,24 @@ willDisplayHeaderView:(UIView *)view
     double value = round(round(sender.value / step) * step * 100.0) / 100.0;
     YTKACESetPreferenceObject(item[@"key"], @(value));
     label.text = YTKACESliderValueText(item, value);
+    if (item[@"edgePreview"] != nil) {
+        YTKACEEdgeWidthPreviewShow([item[@"edgePreview"] isEqualToString:@"left"], value,
+                                   YTKACEEdgeWidthPreviewText(item, value));
+        // A step button or VoiceOver: show the band for a moment.
+        if (!sender.isTracking) YTKACEEdgeWidthPreviewHide(1.0);
+    }
+}
+
+- (void)edgeSliderBegan:(UISlider *)sender {
+    NSDictionary *item = objc_getAssociatedObject(sender, YTKACEItemAssociation);
+    double step = MAX(0.01, [item[@"step"] doubleValue]);
+    double value = round(sender.value / step) * step;
+    YTKACEEdgeWidthPreviewShow([item[@"edgePreview"] isEqualToString:@"left"], value,
+                               YTKACEEdgeWidthPreviewText(item, value));
+}
+
+- (void)edgeSliderEnded:(__unused UISlider *)sender {
+    YTKACEEdgeWidthPreviewHide(0.6);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -2431,18 +2484,31 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
             YTKACEToggleDetail(@"Landscape Only",
                                @"Disable gestures while the player is in portrait.",
                                @"YTKACE.Preference.Gestures.LandscapeOnly"),
+        ],
+        @[
             YTKACEToggleDetail(@"Swipe From Edge to Go Back",
                                @"Android-style back anywhere in the app: swipe in from the edge of the screen. Wins over every other gesture.",
                                @"YTKACE.Preference.Gestures.EdgeBack"),
             YTKACEPickerDetail(@"Back Gesture Edges", @"Which screen edges the back swipe starts from.",
                 @"YTKACE.Preference.Gestures.EdgeBackSides",
                 @[@"Both Edges", @"Left Edge", @"Right Edge"], @[@0, @1, @2], 0),
-            YTKACEPickerDetail(@"Back Gesture Sensitivity", @"How wide the strip along the edge is.",
-                @"YTKACE.Preference.Gestures.EdgeBackWidth",
-                @[@"Low", @"Default", @"High", @"Highest"], @[@16, @24, @32, @44], 1),
-            YTKACEToggleDetail(@"Swipe Twice to Leave",
+            YTKACEEdgeWidthSlider(@"Outer Screen, Left Edge", NO, YES),
+            YTKACEEdgeWidthSlider(@"Outer Screen, Right Edge", NO, NO),
+            YTKACEEdgeWidthSlider(@"Inner Screen, Left Edge", YES, YES),
+            YTKACEEdgeWidthSlider(@"Inner Screen, Right Edge", YES, NO),
+            YTKACEStackedSlider(@"Trigger Distance", YTKACEEdgeBackTriggerKey,
+                                YTKACEEdgeBackTriggerMinimum, YTKACEEdgeBackTriggerMaximum, 1.0,
+                                YTKACEEdgeBackTriggerDefault, @"points"),
+            YTKACEActionDetail(@"Reset Back Gesture Widths and Distance", @"", ^(UIViewController *controller) {
+                YTKACEEdgeBackResetWidths();
+                if ([controller respondsToSelector:@selector(tableView)]) {
+                    [[(UITableViewController *)controller tableView] reloadData];
+                }
+            }),
+            YTKACEWithFooter(YTKACEToggleDetail(@"Swipe Twice to Leave",
                                @"With nothing left to go back to, swipe back twice to leave YouTube.",
-                               @"YTKACE.Preference.Gestures.EdgeBackExit")
+                               @"YTKACE.Preference.Gestures.EdgeBackExit"),
+                             @"Each edge of each screen has its own strip width. The inner screen is the iPhone Duo's large screen when unfolded (an iPad uses it too); its left edge starts 40% wider to clear a case's rim. While a slider moves, a see-through band on that edge shows the width. Trigger Distance is how far to swipe in before letting go goes back.")
         ],
         @[
             YTKACEToggleDetail(@"Level Indicator",
@@ -2481,7 +2547,7 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
                                @"Tap the video with two fingers to pause or play.",
                                @"YTKACE.Preference.Gestures.TwoFingerTap")
         ]
-    ], @[YTKACELocalized(@"SWIPE ON EDGES"), YTKACELocalized(@"LEVEL INDICATOR"),
+    ], @[YTKACELocalized(@"SWIPE ON EDGES"), YTKACELocalized(@"BACK GESTURE"), YTKACELocalized(@"LEVEL INDICATOR"),
          YTKACELocalized(@"DOUBLE TAP"), YTKACELocalized(@"SEEK")]);
 }
 

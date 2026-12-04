@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class UIView;
+@class UIWindow;
 @class CALayer;
 @class UIImage;
 @class UIColor;
@@ -118,6 +119,23 @@ void YTKACEInstallNavigationBehaviorHooks(void);
 void YTKACEInstallPlayerGestureHooks(void);
 void YTKACEInstallEdgeBackHooks(void);
 BOOL YTKACEEdgeBackClaimsPoint(UIView *view, CGPoint point);
+// Back swipe strip width per edge and screen (EdgeBackWidth.mm).
+extern double const YTKACEEdgeBackWidthMinimum;
+extern double const YTKACEEdgeBackWidthMaximum;
+NSString *YTKACEEdgeBackWidthKeyFor(BOOL inner, BOOL left);
+double YTKACEEdgeBackDefaultWidth(BOOL inner, BOOL left);
+double YTKACEEdgeBackWidth(BOOL inner, BOOL left);
+// Resets the widths and the trigger distance.
+void YTKACEEdgeBackResetWidths(void);
+extern NSString *const YTKACEEdgeBackTriggerKey;
+extern double const YTKACEEdgeBackTriggerDefault;
+extern double const YTKACEEdgeBackTriggerMinimum;
+extern double const YTKACEEdgeBackTriggerMaximum;
+CGFloat YTKACEEdgeBackTriggerDistance(void);
+BOOL YTKACEWindowOnInnerScreen(UIWindow *window);
+BOOL YTKACEEdgeWidthOnInnerScreenNow(void);
+void YTKACEEdgeWidthPreviewShow(BOOL left, CGFloat width, NSString *text);
+void YTKACEEdgeWidthPreviewHide(NSTimeInterval delay);
 void YTKACEInstallSettingsEntryHooks(void);
 void YTKACEInstallNativeSettingsHooks(void);
 void YTKACEInstallOverlayVisibilityHooks(void);

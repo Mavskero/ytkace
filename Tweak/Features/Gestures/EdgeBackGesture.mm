@@ -31,9 +31,7 @@
 
 static NSString *const YTKACEEdgeBackKey = @"YTKACE.Preference.Gestures.EdgeBack";
 static NSString *const YTKACEEdgeBackSidesKey = @"YTKACE.Preference.Gestures.EdgeBackSides";
-static NSString *const YTKACEEdgeBackWidthKey = @"YTKACE.Preference.Gestures.EdgeBackWidth";
 static NSString *const YTKACEEdgeBackExitKey = @"YTKACE.Preference.Gestures.EdgeBackExit";
-static const CGFloat YTKACEEdgeBackCommit = 64.0;     // drag needed to go back
 static const CGFloat YTKACEEdgeBackFling = 900.0;     // or a quick flick...
 static const CGFloat YTKACEEdgeBackFlingMin = 24.0;   // ...of at least this much
 // as long as the "swipe back again" notice stays on screen (YTKACEShowNotice: 3 s)
@@ -71,9 +69,9 @@ static NSInteger YTKACEEdgeBackSides(void) {
     return [YTKACEPreferenceObject(YTKACEEdgeBackSidesKey) integerValue];
 }
 
+// Each edge of each screen has its own width (EdgeBackWidth.mm).
 static CGFloat YTKACEEdgeBackZone(UIWindow *window, BOOL left) {
-    double width = [YTKACEPreferenceObject(YTKACEEdgeBackWidthKey) doubleValue];
-    if (width <= 0.0) width = 24.0;
+    double width = YTKACEEdgeBackWidth(YTKACEWindowOnInnerScreen(window), left);
     // in landscape the notch side has a wide inset; start the zone where
     // content starts so the edge stays easy to reach
     CGFloat inset = left ? window.safeAreaInsets.left : window.safeAreaInsets.right;
@@ -877,6 +875,8 @@ static BOOL YTKACEEdgeRecognizerBusy(UIGestureRecognizer *recognizer) {
     UIWindow *window = (UIWindow *)pan.view;
     CGPoint translation = [pan translationInView:window];
     CGFloat inward = pan.fromLeft ? translation.x : -translation.x;
+    // Set in the back gesture settings (default 48 pt, 0.75 of the old 64 pt).
+    const CGFloat commitDistance = YTKACEEdgeBackTriggerDistance();
     CGFloat y = [pan locationInView:window].y;
     switch (pan.state) {
         case UIGestureRecognizerStateBegan: {
@@ -889,24 +889,24 @@ static BOOL YTKACEEdgeRecognizerBusy(UIGestureRecognizer *recognizer) {
             self.arrow.armed = NO;
             [self.arrow pointLeft:pan.fromLeft];
             [window addSubview:self.arrow];
-            [self.arrow updateWithProgress:inward / YTKACEEdgeBackCommit fromLeft:pan.fromLeft y:y inView:window];
+            [self.arrow updateWithProgress:inward / commitDistance fromLeft:pan.fromLeft y:y inView:window];
             break;
         }
         case UIGestureRecognizerStateChanged: {
-            BOOL armed = inward >= YTKACEEdgeBackCommit;
+            BOOL armed = inward >= commitDistance;
             if (armed != self.arrow.armed) {
                 self.arrow.armed = armed;
                 if (armed) [self.haptic impactOccurred];
             }
-            [self.arrow updateWithProgress:inward / YTKACEEdgeBackCommit fromLeft:pan.fromLeft y:y inView:window];
+            [self.arrow updateWithProgress:inward / commitDistance fromLeft:pan.fromLeft y:y inView:window];
             break;
         }
         case UIGestureRecognizerStateEnded: {
             CGFloat velocity = [pan velocityInView:window].x * (pan.fromLeft ? 1.0 : -1.0);
-            BOOL commit = inward >= YTKACEEdgeBackCommit ||
-                (velocity >= YTKACEEdgeBackFling && inward >= YTKACEEdgeBackFlingMin);
+            BOOL commit = inward >= commitDistance ||
+                (velocity >= YTKACEEdgeBackFling && inward >= MIN(YTKACEEdgeBackFlingMin, commitDistance));
             // drifted back toward the edge after arming: cancelled, like Android
-            if (velocity < -300.0 && inward < YTKACEEdgeBackCommit * 1.5) commit = NO;
+            if (velocity < -300.0 && inward < commitDistance * 1.5) commit = NO;
             YTKACEDebugLog(@"edge-back", @"end %@ inward=%.0f speed=%.0f commit=%d",
                            pan.fromLeft ? @"left" : @"right", inward, velocity, commit);
             [self hideArrowCommitted:commit fromLeft:pan.fromLeft];
