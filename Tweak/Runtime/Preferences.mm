@@ -59,6 +59,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Tabs.DuoNativeBar": @NO,
         @"YTKACE.Preference.Player.DuoDeskSplit": @NO,
         @"YTKACE.Preference.Player.DuoStatusBarHidden": @NO,
+        @"YTKACE.Preference.Player.DuoStackedWatch": @YES,
         YTKACEOLEDKey: @NO,
         YTKACEDownloadKey: @NO,
         YTKACEBackgroundPlaybackKey: @YES,

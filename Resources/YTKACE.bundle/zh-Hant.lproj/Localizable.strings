@@ -1094,6 +1094,8 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。
 
 "iPhone Duo System Tab Bar" = "iPhone Duo 系統標籤列";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "在 iPhone Duo 內建的標籤列中顯示標籤：按住時展開顯示名稱的直立列，或直立展開時底部的浮動列。";
+"iPhone Duo Stacked Watch Page" = "iPhone Duo 觀看頁上下佈局";
+"Unfolded and held sideways, keep the watch page in one column like upright: the video, then comments, then up next." = "展開橫握時，觀看頁像直握一樣保持單欄：由上到下依序是影片、留言、推薦影片。";
 "iPhone Duo Laptop Layout" = "iPhone Duo 筆電佈局";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "像筆電一樣半開時，全螢幕影片在折痕上方播放，控制項位於下方。";
 "iPhone Duo Status Bar Over Video" = "iPhone Duo 影片上的狀態列";

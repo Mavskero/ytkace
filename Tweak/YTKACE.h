@@ -106,6 +106,7 @@ void YTKACEDuoDeskPanelUpdate(UIView *player, CGRect fold);
 // Crops the laptop layout's picture to fill the half above the crease.
 extern NSString * const YTKACEDuoDeskFillKey;
 void YTKACEInstallDuoStatusBarHooks(void);
+void YTKACEInstallDuoWatchLayoutHooks(void);
 void YTKACERefreshPivotBarBackground(void);
 BOOL YTKACELiquidGlassAvailable(void);
 NSInteger YTKACETabBarGlassMode(void);

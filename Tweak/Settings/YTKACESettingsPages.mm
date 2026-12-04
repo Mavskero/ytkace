@@ -1477,6 +1477,7 @@ static NSArray *YTKACEFilterDeviceRows(NSArray *sections) {
             @"YTKACE.Preference.Tabs.DuoNativeBar",
             @"YTKACE.Preference.Player.DuoDeskSplit",
             @"YTKACE.Preference.Player.DuoStatusBarHidden",
+            @"YTKACE.Preference.Player.DuoStackedWatch",
             @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly"
         ]];
     }
@@ -1753,6 +1754,7 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"PiP Button", @"Add a button that opens the video in picture in picture.", YTKACEPiPKey),
             YTKACEToggleDetail(@"iPhone Duo Laptop Layout", @"Half open like a laptop, full-screen video plays above the crease with the controls below.", @"YTKACE.Preference.Player.DuoDeskSplit"),
             YTKACEToggleDetail(@"iPhone Duo Status Bar Over Video", @"Hide the clock and status icons while the watch page's video is under them.", @"YTKACE.Preference.Player.DuoStatusBarHidden"),
+            YTKACEToggleDetail(@"iPhone Duo Stacked Watch Page", @"Unfolded and held sideways, keep the watch page in one column like upright: the video, then comments, then up next.", @"YTKACE.Preference.Player.DuoStackedWatch"),
             YTKACEToggle(@"Loop Button", YTKACELoopKey, @"", @""),
             YTKACEToggleDetail(@"Quality Button", @"Add a button that opens the quality menu.", @"YTKACE.Preference.Player.QualityButton"),
             YTKACEPicker(@"Quality Button Style", @"YTKACE.Preference.Player.QualityButtonStyle",

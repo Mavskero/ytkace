@@ -86,6 +86,7 @@ YTKACE_FILES = \
 	Tweak/Features/Playback/DuoDeskPlayer.mm \
 	Tweak/Features/Playback/DuoDeskPanel.mm \
 	Tweak/Features/Playback/DuoStatusBar.mm \
+	Tweak/Features/Playback/DuoWatchLayout.mm \
 	Tweak/Features/Navigation/GlassChrome.mm \
 	Tweak/Features/Navigation/GlassSheets.mm \
 	Tweak/Features/Playback/PlayerGlass.mm \

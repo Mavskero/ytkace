@@ -216,6 +216,31 @@ static UIControl *YTKACEEdgeCollapseButton(UIView *overlayView) {
     }, 0);
 }
 
+// YouTube's watch page controller (the one that expands and collapses it).
+static UIViewController *YTKACEEdgeFindWatchLayer(UIViewController *controller, Class cls, NSUInteger depth) {
+    if (controller == nil || depth > 12) return nil;
+    if ([controller isKindOfClass:cls]) return controller;
+    for (UIViewController *child in controller.childViewControllers) {
+        UIViewController *found = YTKACEEdgeFindWatchLayer(child, cls, depth + 1);
+        if (found != nil) return found;
+    }
+    return nil;
+}
+
+// The watch page controller while the watch page is open full size. Right
+// after a video is tapped the page is already up but its player controls (and
+// so the collapse button) are not built yet; YouTube's own state says so earlier.
+static UIViewController *YTKACEEdgeExpandedWatchLayer(UIWindow *window) {
+    Class cls = NSClassFromString(@"YTWatchLayerViewController");
+    if (cls == Nil) return nil;
+    UIViewController *layer = YTKACEEdgeFindWatchLayer(window.rootViewController, cls, 0);
+    if (layer == nil || !layer.isViewLoaded || layer.view.window != window) return nil;
+    if (!YTKACEEdgeBool(layer, @"isWatchExpanded")) return nil;
+    if (YTKACEEdgeBool(layer, @"isCollapsed") || YTKACEEdgeBool(layer, @"isWatchHidden")) return nil;
+    if (![layer respondsToSelector:NSSelectorFromString(@"collapseWatchWithCompletion:")]) return nil;
+    return layer;
+}
+
 // Comments, description, chapters and the like slide up over the watch page.
 static UIControl *YTKACEEdgePanelCloseButton(UIWindow *window) {
     NSMutableArray<UIView *> *panels = [NSMutableArray array];
@@ -437,15 +462,21 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
     }
 
     // 4. watch page
-    if (YTKACEEdgeWatchExpanded(overlayView)) {
+    UIViewController *watchLayer = YTKACEEdgeExpandedWatchLayer(window);
+    if (YTKACEEdgeWatchExpanded(overlayView) || watchLayer != nil) {
         UIControl *close = YTKACEEdgePanelCloseButton(window);
         if (close != nil) {
             *target = close;
             return YTKACEEdgeBackActionClosePanel;
         }
-        UIControl *collapse = YTKACEEdgeCollapseButton(overlayView);
+        UIControl *collapse = overlayView != nil ? YTKACEEdgeCollapseButton(overlayView) : nil;
         if (collapse != nil) {
             *target = collapse;
+            return YTKACEEdgeBackActionCollapseWatch;
+        }
+        // still loading: no controls yet, ask the watch page itself
+        if (watchLayer != nil) {
+            *target = watchLayer;
             return YTKACEEdgeBackActionCollapseWatch;
         }
         // The watch page covers everything; going back under it would
@@ -535,8 +566,17 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
         case YTKACEEdgeBackActionDismissPresented:
             [(UIViewController *)target dismissViewControllerAnimated:YES completion:nil];
             break;
-        case YTKACEEdgeBackActionClosePanel:
         case YTKACEEdgeBackActionCollapseWatch:
+            if (![target isKindOfClass:UIControl.class]) {
+                SEL collapse = NSSelectorFromString(@"collapseWatchWithCompletion:");
+                if ([target respondsToSelector:collapse]) {
+                    ((void (*)(id, SEL, id))objc_msgSend)(target, collapse, nil);
+                }
+                break;
+            }
+            [(UIControl *)target sendActionsForControlEvents:UIControlEventTouchUpInside];
+            break;
+        case YTKACEEdgeBackActionClosePanel:
         case YTKACEEdgeBackActionBackButton:
             [(UIControl *)target sendActionsForControlEvents:UIControlEventTouchUpInside];
             break;
