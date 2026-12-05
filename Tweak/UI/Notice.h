@@ -5,6 +5,8 @@ NS_ASSUME_NONNULL_BEGIN
 @class UIView;
 
 FOUNDATION_EXPORT void YTKACEShowNotice(NSString *message);
+/// Takes the notice on screen away at once (what it announced no longer holds).
+FOUNDATION_EXPORT void YTKACEHideNotice(void);
 FOUNDATION_EXPORT BOOL YTKACEApplyGlassBackground(UIView *view, BOOL dark);
 FOUNDATION_EXPORT BOOL YTKACEShowYouTubeDialog(NSString *title,
                                                 NSString *message);

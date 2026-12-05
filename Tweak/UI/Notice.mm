@@ -133,6 +133,16 @@ static UIViewController *YTKACENoticeController(void) {
     return controller;
 }
 
+void YTKACEHideNotice(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *banner = [YTKACENoticeController().view viewWithTag:0x594B4E54];
+        if (banner == nil) return;
+        banner.tag = 0;
+        [UIView animateWithDuration:0.15 animations:^{ banner.alpha = 0.0; }
+            completion:^(__unused BOOL finished) { [banner removeFromSuperview]; }];
+    });
+}
+
 void YTKACEShowNotice(NSString *message) {
     if (message.length == 0) {
         return;

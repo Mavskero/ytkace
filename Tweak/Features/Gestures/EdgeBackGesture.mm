@@ -404,6 +404,56 @@ static UIAlertAction *YTKACEEdgeCancelAction(UIAlertController *alert) {
 static const CGFloat YTKACESwipeTapSlop = 14.0;
 static const void *YTKACESwipeTapGuardKey = &YTKACESwipeTapGuardKey;
 
+#pragma mark - Touch counter
+
+// Counts touch sequences in the app's windows without taking part in them, so "swipe back
+// again to exit" can tell whether anything (a tap, a scroll, opening a page) happened in
+// between: only the very next touch after arming may be the leaving swipe.
+static NSUInteger YTKACETouchCount = 0;
+static void (^YTKACETouchCountChanged)(void);
+
+@interface YTKACETouchCounter : UIGestureRecognizer <UIGestureRecognizerDelegate>
+@end
+
+@implementation YTKACETouchCounter
+
+- (instancetype)init {
+    if ((self = [super initWithTarget:nil action:nil])) {
+        self.delegate = self;
+        self.cancelsTouchesInView = NO;
+        self.delaysTouchesBegan = NO;
+        self.delaysTouchesEnded = NO;
+    }
+    return self;
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    BOOL fresh = YES;
+    for (UITouch *touch in (event.allTouches ?: touches)) {
+        if (touch.phase != UITouchPhaseBegan) fresh = NO;
+    }
+    if (fresh) {
+        YTKACETouchCount += 1;
+        if (YTKACETouchCountChanged) YTKACETouchCountChanged();
+    }
+    self.state = UIGestureRecognizerStateFailed;
+}
+
+- (BOOL)gestureRecognizer:(__unused UIGestureRecognizer *)gesture
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:(__unused UIGestureRecognizer *)other {
+    return YES;
+}
+
+- (BOOL)canPreventGestureRecognizer:(__unused UIGestureRecognizer *)prevented {
+    return NO;
+}
+
+- (BOOL)canBePreventedByGestureRecognizer:(__unused UIGestureRecognizer *)preventing {
+    return NO;
+}
+
+@end
+
 @interface YTKACESwipeTapGuard : UIGestureRecognizer <UIGestureRecognizerDelegate>
 @property (nonatomic) CGPoint start;
 @property (nonatomic) BOOL tracking;
@@ -510,6 +560,8 @@ static const void *YTKACESwipeTapGuardKey = &YTKACESwipeTapGuardKey;
 @property(nonatomic, strong) YTKACEBackArrowView *arrow;
 @property(nonatomic, strong) UIImpactFeedbackGenerator *haptic;
 @property(nonatomic, strong) NSDate *exitArmedAt;
+// the touch that armed "swipe back again to exit" (see YTKACETouchCounter)
+@property(nonatomic, assign) NSUInteger exitArmedTouch;
 @property(nonatomic, assign) BOOL keyboardShown;
 @property(nonatomic, strong) NSHashTable<UIGestureRecognizer *> *recognizers;
 // the finger the back swipe is following (UIKit keeps it alive only while it is down)
@@ -522,8 +574,26 @@ static const void *YTKACESwipeTapGuardKey = &YTKACESwipeTapGuardKey;
 + (instancetype)shared {
     static YTKACEEdgeBackCoordinator *shared;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ shared = [YTKACEEdgeBackCoordinator new]; });
+    dispatch_once(&once, ^{
+        shared = [YTKACEEdgeBackCoordinator new];
+        __weak YTKACEEdgeBackCoordinator *weakShared = shared;
+        YTKACETouchCountChanged = ^{
+            YTKACEEdgeBackCoordinator *coordinator = weakShared;
+            // a second touch since arming: the offer is over, and its notice goes
+            if (coordinator.exitArmedAt != nil && YTKACETouchCount > coordinator.exitArmedTouch + 1) {
+                coordinator.exitArmedAt = nil;
+                YTKACEHideNotice();
+            }
+        };
+    });
     return shared;
+}
+
+// "Swipe back again to exit" holds only within the time window and only if this swipe is
+// the very next touch after the one that armed it.
+- (BOOL)exitArmedNow {
+    return self.exitArmedAt != nil && -self.exitArmedAt.timeIntervalSinceNow < YTKACEEdgeBackExitWindow &&
+           YTKACETouchCount == self.exitArmedTouch + 1;
 }
 
 #pragma mark Back stack
@@ -637,7 +707,10 @@ static const void *YTKACESwipeTapGuardKey = &YTKACESwipeTapGuardKey;
 }
 
 - (void)performAction:(YTKACEEdgeBackAction)action target:(id)target {
-    if (action != YTKACEEdgeBackActionExitApp) self.exitArmedAt = nil;
+    if (action != YTKACEEdgeBackActionExitApp && self.exitArmedAt != nil) {
+        self.exitArmedAt = nil;
+        YTKACEHideNotice();
+    }
     switch (action) {
         case YTKACEEdgeBackActionKeyboard:
             if ([target isKindOfClass:UIResponder.class] && [target resignFirstResponder]) break;
@@ -703,7 +776,7 @@ static const void *YTKACESwipeTapGuardKey = &YTKACESwipeTapGuardKey;
             YTKACEHomeChipReturnToAll();
             break;
         case YTKACEEdgeBackActionExitApp:
-            if (self.exitArmedAt != nil && -self.exitArmedAt.timeIntervalSinceNow < YTKACEEdgeBackExitWindow) {
+            if ([self exitArmedNow]) {
                 self.exitArmedAt = nil;
                 // same as pressing the home button: YouTube goes to the background.
                 // Let the arrow finish and the finger lift first.
@@ -717,6 +790,7 @@ static const void *YTKACESwipeTapGuardKey = &YTKACESwipeTapGuardKey;
                 });
             } else {
                 self.exitArmedAt = [NSDate date];
+                self.exitArmedTouch = YTKACETouchCount;
                 YTKACEShowNotice(YTKACELocalized(@"Swipe back again to exit"));
             }
             break;
@@ -966,6 +1040,7 @@ static BOOL YTKACEEdgeRecognizerBusy(UIGestureRecognizer *recognizer) {
     [window addGestureRecognizer:pan];
     objc_setAssociatedObject(window, YTKACEEdgeBackAttachedKey, pan, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [YTKACESwipeTapGuard installOnWindow:window];
+    [window addGestureRecognizer:[YTKACETouchCounter new]];
     if (self.recognizers == nil) self.recognizers = [NSHashTable weakObjectsHashTable];
     [self.recognizers addObject:pan];
 }
