@@ -1222,3 +1222,10 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Drop a button here to put it in ⋯." = "버튼을 여기에 놓으면 ⋯에 들어갑니다.";
 "Fill Screen" = "화면 채우기";
 "Playback Settings" = "재생 설정";
+
+/* Mavskero fork: inner-screen rotation lock */
+"Inner Screen Rotation" = "Inner Screen Rotation";
+"Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other." = "Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other.";
+"Any Direction" = "Any Direction";
+"Portrait Only" = "Portrait Only";
+"Landscape Only (Left and Right)" = "Landscape Only (Left and Right)";

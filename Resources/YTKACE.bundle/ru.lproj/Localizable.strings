@@ -1222,3 +1222,10 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные Spo
 "Drop a button here to put it in ⋯." = "Перетащите сюда кнопку, чтобы убрать её в ⋯.";
 "Fill Screen" = "Заполнить экран";
 "Playback Settings" = "Настройки воспроизведения";
+
+/* Mavskero fork: inner-screen rotation lock */
+"Inner Screen Rotation" = "Inner Screen Rotation";
+"Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other." = "Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other.";
+"Any Direction" = "Any Direction";
+"Portrait Only" = "Portrait Only";
+"Landscape Only (Left and Right)" = "Landscape Only (Left and Right)";

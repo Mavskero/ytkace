@@ -36,6 +36,7 @@ UIImage *YTKACESpeedButtonImage(BOOL plus);
 void YTKACEInstallLoopHooks(void);
 void YTKACEInstallQualityButtonHooks(void);
 void YTKACEInstallFullscreenHooks(void);
+void YTKACEInstallInnerRotation(void);
 void YTKACEInstallPreviousNextSeekHooks(void);
 NSInteger YTKACEPreviousNextSeekSeconds(void);
 void YTKACEInstallSponsorMenu(void);

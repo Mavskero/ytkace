@@ -80,6 +80,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Gestures.SwipeToSeek": @NO,
         @"YTKACE.Preference.Gestures.EdgeBack": @YES,
         @"YTKACE.Preference.Gestures.EdgeBackSides": @0,
+        @"YTKACE.Preference.App.InnerScreenRotation": @2,
         @"YTKACE.Preference.Gestures.EdgeBackWidth": @24,
         @"YTKACE.Preference.Gestures.EdgeBackExit": @YES,
         @"YTKACE.Preference.Feed.HomeChipsPinned": @YES,

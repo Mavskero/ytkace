@@ -1204,3 +1204,10 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE usa datos de SponsorBlock.\nCon licen
 "Drop a button here to put it in ⋯." = "Suelta un botón aquí para ponerlo en ⋯.";
 "Fill Screen" = "Llenar pantalla";
 "Playback Settings" = "Ajustes de reproducción";
+
+/* Mavskero fork: inner-screen rotation lock */
+"Inner Screen Rotation" = "Inner Screen Rotation";
+"Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other." = "Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other.";
+"Any Direction" = "Any Direction";
+"Portrait Only" = "Portrait Only";
+"Landscape Only (Left and Right)" = "Landscape Only (Left and Right)";

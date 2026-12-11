@@ -94,6 +94,8 @@ YTKACE_FILES = \
 	Tweak/Features/Gestures/PlayerGestures.mm \
 	Tweak/Features/Gestures/EdgeBackGesture.mm \
 	Tweak/Features/Gestures/EdgeBackWidth.mm \
+	Tweak/Features/Orientation/InnerScreenRotation.mm \
+	Tweak/Features/Orientation/InnerRotation.mm \
 	Tweak/Features/Interface/HomeChipNavigation.mm \
 	Tweak/Features/Interface/FreshHomeFeed.mm \
 	Tweak/Features/Interface/OverlayVisibilityHooks.mm \

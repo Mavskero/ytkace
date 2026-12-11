@@ -1222,3 +1222,10 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Drop a button here to put it in ⋯." = "ボタンをここにドロップすると ⋯ に入ります。";
 "Fill Screen" = "画面いっぱいに表示";
 "Playback Settings" = "再生設定";
+
+/* Mavskero fork: inner-screen rotation lock */
+"Inner Screen Rotation" = "Inner Screen Rotation";
+"Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other." = "Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other.";
+"Any Direction" = "Any Direction";
+"Portrait Only" = "Portrait Only";
+"Landscape Only (Left and Right)" = "Landscape Only (Left and Right)";

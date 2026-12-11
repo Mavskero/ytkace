@@ -1260,3 +1260,10 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 数据。
 "Swipe Twice to Leave" = "再滑一次退出";
 "With nothing left to go back to, swipe back twice to leave YouTube." = "已无可返回的页面时，连续侧滑两次退出 YouTube。";
 "Swipe back again to exit" = "再滑一次退出";
+
+/* Mavskero fork: inner-screen rotation lock */
+"Inner Screen Rotation" = "内屏自动旋转";
+"Directions YouTube keeps on the unfolded iPhone Duo's inner screen (and iPad). Left and right landscape still turn into each other." = "展开 iPhone Duo 后的内屏（以及 iPad）上 YouTube 保持的方向。横屏的左右两个方向之间仍可互相翻转。";
+"Any Direction" = "不限制";
+"Portrait Only" = "仅竖屏";
+"Landscape Only (Left and Right)" = "仅横屏（左右）";
