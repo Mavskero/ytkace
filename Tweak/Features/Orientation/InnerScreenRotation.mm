@@ -467,13 +467,19 @@ void InnerScreenRotationInstall(InnerScreenRotationLimitProvider provider) {
             for (UIWindowScene *scene in ISRScenes()) ISRUpdateLock(scene);
         }];
     }
-    // The setting changed (any defaults write lands here; only a new choice refreshes).
-    [center addObserverForName:NSUserDefaultsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue
+    // The setting changed (any defaults write lands here; only a new choice refreshes). Apps
+    // write defaults from background threads, often inside their own locks, and a post waits
+    // for observers on a queue: delivered to the main queue, a write on a thread holding a lock
+    // the main thread wants deadlocks the app at launch (X, YouTube). So hear it where it is
+    // posted and only hand the check to the main thread, never waiting on it.
+    [center addObserverForName:NSUserDefaultsDidChangeNotification object:nil queue:nil
                     usingBlock:^(__unused NSNotification *note) {
-                        NSInteger choice = ISRChoice();
-                        if (choice == ISRLastChoice) return;
-                        ISRLastChoice = choice;
-                        InnerScreenRotationRefresh();
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            NSInteger choice = ISRChoice();
+                            if (choice == ISRLastChoice) return;
+                            ISRLastChoice = choice;
+                            InnerScreenRotationRefresh();
+                        });
                     }];
     dispatch_async(dispatch_get_main_queue(), ^{
         for (UIWindowScene *scene in ISRScenes()) ISRUpdateLock(scene);
