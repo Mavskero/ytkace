@@ -45,6 +45,25 @@ rm -rf "$APP/_CodeSignature"
 find "$APP" -maxdepth 1 -type f \( -name 'YTK@*' -o -name 'YTK-*' \) -delete
 python3 "$ROOT/Tools/sanitize_plist.py" "$APP/Info.plist"
 
+# Mavskero fork, 内屏旋转限制 (sidestore-source docs/inner-screen-rotation.md): YouTube declares
+# its orientations only for iPad (UISupportedInterfaceOrientations~ipad). The system, not the
+# app, keeps a locked scene still, and it can only read Info.plist; with no iPhone list the
+# iPhone Duo's inner screen ignored the lock. Declare the same four directions for iPhone; the
+# app's own view controllers still narrow them at run time on ordinary iPhones.
+python3 - "$APP/Info.plist" <<'PY'
+import plistlib
+import sys
+path = sys.argv[1]
+with open(path, "rb") as handle:
+    data = plistlib.load(handle)
+if "UISupportedInterfaceOrientations" not in data:
+    data["UISupportedInterfaceOrientations"] = list(data.get("UISupportedInterfaceOrientations~ipad") or [
+        "UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"])
+    with open(path, "wb") as handle:
+        plistlib.dump(data, handle, fmt=plistlib.FMT_BINARY, sort_keys=False)
+PY
+
 # Fork builds (YTKACE_BUNDLE_VERSION=<upstream>-mav.N) carry the fork version so SideStore offers
 # tweak-only updates. SideStore ignores CFBundleVersion when both versions are plain x.y.z, so the
 # app's CFBundleShortVersionString becomes <YouTube version>.N (e.g. 21.47.6.3: not semver, which

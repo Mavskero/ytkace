@@ -37,6 +37,11 @@ static NSInteger ISRLastDevice = -1;
 
 static void ISRUpdateLock(UIWindowScene *scene);
 
+// Debugging only: launch with the environment ISR_TRACE=1 (devicectl process launch --console)
+// to print what the lock answers and why.
+static BOOL ISRTracing;
+#define ISRTrace(...) do { if (ISRTracing) { fprintf(stderr, "[ISR] %s\n", [NSString stringWithFormat:__VA_ARGS__].UTF8String); } } while (0)
+
 #pragma mark - Scenes
 
 static NSArray<UIWindowScene *> *ISRScenes(void) {
@@ -140,8 +145,13 @@ static void ISRPatchLock(Class cls) {
     if (method == NULL) return;
     BOOL (*original)(id, SEL) = (BOOL (*)(id, SEL))method_getImplementation(method);
     IMP replacement = imp_implementationWithBlock(^BOOL(UIViewController *controller) {
-        NSInteger wish = ISRLockWish(ISRWindowFor(controller));
-        return wish >= 0 ? (BOOL)wish : original(controller, selector);
+        UIWindow *window = ISRWindowFor(controller);
+        NSInteger wish = ISRLockWish(window);
+        BOOL answer = wish >= 0 ? (BOOL)wish : original(controller, selector);
+        ISRTrace(@"asked %@ window %p facing %ld active %d wish %ld -> %d", NSStringFromClass(object_getClass(controller)),
+                 window, (long)ISRFacing(window.windowScene), window.windowScene.activationState == UISceneActivationStateForegroundActive,
+                 (long)wish, answer);
+        return answer;
     });
     class_replaceMethod(cls, selector, replacement, method_getTypeEncoding(method));
 }
@@ -296,6 +306,7 @@ static void ISRReveal(UIWindowScene *scene, BOOL animate, double angle) {
 static void ISRDeviceTurned(void) {
     if (@available(iOS 26.0, *)) {} else { return; }
     NSInteger device = ISRDeviceTurns(UIDevice.currentDevice.orientation);
+    ISRTrace(@"device %ld (was %ld) offsets %ld/%ld", (long)device, (long)ISRLastDevice, (long)ISROffsets[0], (long)ISROffsets[1]);
     if (device < 0) return;
     NSInteger step = ISRLastDevice >= 0 ? (device - ISRLastDevice + 4) % 4 : -1;
     ISRLastDevice = device;
@@ -349,10 +360,14 @@ static void ISRWatchDevice(void) {
                                                     object:nil
                                                      queue:NSOperationQueue.mainQueue
                                                 usingBlock:^(__unused NSNotification *note) { ISRDeviceTurned(); }];
+    // A scene opens facing where the device is held, so this is the one chance to learn how the
+    // two line up when the lock holds from launch on (it never follows the device after that).
+    // The first orientation report usually lands before this block and sets ISRLastDevice; that
+    // must not skip the learning, or left and right landscape never turn into each other.
     dispatch_async(dispatch_get_main_queue(), ^{
         NSInteger device = ISRDeviceTurns(UIDevice.currentDevice.orientation);
-        if (ISRLastDevice >= 0 || device < 0) return;
-        ISRLastDevice = device;
+        if (device < 0) return;
+        if (ISRLastDevice < 0) ISRLastDevice = device;
         for (UIWindowScene *scene in ISRScenes()) {
             if (ISROffsets[ISRIsInner(scene) ? 1 : 0] < 0 && ![ISRForcing containsObject:scene]) ISRLearn(scene);
         }
@@ -372,6 +387,7 @@ static void ISRWillTransition(UIWindow *window) {
 static void ISRSceneTurned(UIWindowScene *scene) {
     UIInterfaceOrientation facing = ISRFacing(scene);
     NSNumber *previous = [ISRFacingBefore objectForKey:scene];
+    ISRTrace(@"scene turned %ld -> %ld turning %@", (long)previous.integerValue, (long)facing, [ISRTurning objectForKey:scene]);
     [ISRFacingBefore setObject:@(facing) forKey:scene];
     // Turned with the device (not by request, not in the background): how the two line up.
     if (previous != nil && previous.integerValue != facing && ![ISRForcing containsObject:scene]
@@ -396,7 +412,13 @@ static void ISRUpdateLock(UIWindowScene *scene) {
     if (@available(iOS 26.0, *)) {} else { return; }
     if (scene == nil) return;
     ISRWatchDevice();
-    for (UIWindow *window in scene.windows) ISRRefreshLock(window.rootViewController);
+    ISRTrace(@"update scene %p inner %d facing %ld choice %ld windows %lu", scene, ISRIsInner(scene), (long)ISRFacing(scene),
+             (long)ISRChoice(), (unsigned long)scene.windows.count);
+    for (UIWindow *window in scene.windows) {
+        ISRTrace(@"  window %p %@ key %d hidden %d root %@", window, NSStringFromClass(window.class), window.isKeyWindow,
+                 window.isHidden, NSStringFromClass(window.rootViewController.class));
+        ISRRefreshLock(window.rootViewController);
+    }
 }
 
 static void ISRRefreshScene(UIWindowScene *scene) {
@@ -441,6 +463,9 @@ void InnerScreenRotationRefresh(void) {
 void InnerScreenRotationInstall(InnerScreenRotationLimitProvider provider) {
     if (ISRInstalled) return;
     ISRInstalled = YES;
+    const char *trace = getenv("ISR_TRACE");
+    ISRTracing = trace != NULL && trace[0] == '1';
+    ISRTrace(@"install choice %ld", (long)(provider != nil ? provider() : -1));
     ISRProvider = [provider copy];
     if (@available(iOS 26.0, *)) {} else { return; }
     ISRLockPatched = [NSMutableSet set];
